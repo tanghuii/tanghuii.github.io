@@ -210,9 +210,10 @@
 {
 const REPO = { owner: 'tanghuii', name: 'tanghuii.github.io', branch: 'main' };
 const AUTH_PATH = 'admin-auth.json', DATA_PATH = 'paper/station.json', ITER = 600000;
-// Inbox: anyone holding the public key (paper/inbox-key.json) can drop encrypted additions into paper/inbox/;
+// Inbox: anyone holding the public key (paper/inbox-key.json) can drop encrypted additions into paper/inbox/ on the 'inbox' branch;
 // only this page, with the private key kept inside the encrypted data, can read and apply them.
-const INBOX_DIR = 'paper/inbox', INBOX_KEY = 'paper/inbox-key.json';
+// Drops live on their own branch, so adding items never touches the published site.
+const INBOX_DIR = 'paper/inbox', INBOX_KEY = 'paper/inbox-key.json', INBOX_BRANCH = 'inbox';
 const SS = 'ps_session', LSK = 'ps_session_keep', DRAFT = 'ps_draft';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -599,7 +600,7 @@ async function checkInbox() {
   inboxBusy = true;
   try {
     let list;
-    try { list = await gh(cpath(INBOX_DIR) + '?ref=' + REPO.branch + '&t=' + Date.now(), { cache: 'no-store' }); }
+    try { list = await gh(cpath(INBOX_DIR) + '?ref=' + INBOX_BRANCH + '&t=' + Date.now(), { cache: 'no-store' }); }
     catch (e) { if (/GitHub 404/.test(e.message)) return; throw e; }
     const files = (Array.isArray(list) ? list : []).filter(f => f.type === 'file' && /\.json$/.test(f.name));
     if (!files.length) return;
@@ -609,7 +610,7 @@ async function checkInbox() {
       if ((DATA.inbox.done || []).includes(f.name)) { applied.push(f); continue; }
       let payload;
       try {
-        const j = await gh(cpath(INBOX_DIR + '/' + f.name) + '?ref=' + REPO.branch, { cache: 'no-store' });
+        const j = await gh(cpath(INBOX_DIR + '/' + f.name) + '?ref=' + INBOX_BRANCH, { cache: 'no-store' });
         const env = JSON.parse(b64dec(j.content));
         const k = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, priv, u8(env.ek)), 'AES-GCM', false, ['decrypt']);
         payload = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.iv) }, k, u8(env.ct))));
@@ -619,7 +620,7 @@ async function checkInbox() {
     }
     if (n || applied.length) { dirty = true; if (!(await flush())) return; } // keep the inbox files until the changes are stored
     for (const f of applied) {
-      try { await gh(cpath(INBOX_DIR + '/' + f.name), { method: 'DELETE', body: JSON.stringify({ message: 'Paper Station: inbox item applied', sha: f.sha, branch: REPO.branch }) }); } catch (e) {}
+      try { await gh(cpath(INBOX_DIR + '/' + f.name), { method: 'DELETE', body: JSON.stringify({ message: 'Paper Station: inbox item applied', sha: f.sha, branch: INBOX_BRANCH }) }); } catch (e) {}
     }
     if (n) { softRender(); sync(T(`Added ${n} item(s) from the inbox`, `已从收件箱添加 ${n} 项`), 'ok'); }
   } catch (e) { console.error(e); }
