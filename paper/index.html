@@ -210,6 +210,10 @@
 {
 const REPO = { owner: 'tanghuii', name: 'tanghuii.github.io', branch: 'main' };
 const AUTH_PATH = 'admin-auth.json', DATA_PATH = 'paper/station.json', ITER = 600000;
+// Inbox: anyone holding the public key (paper/inbox-key.json) can drop encrypted additions into paper/inbox/ on the 'inbox' branch;
+// only this page, with the private key kept inside the encrypted data, can read and apply them.
+// Drops live on their own branch, so adding items never touches the published site.
+const INBOX_DIR = 'paper/inbox', INBOX_KEY = 'paper/inbox-key.json', INBOX_BRANCH = 'inbox';
 const SS = 'ps_session', LSK = 'ps_session_keep', DRAFT = 'ps_draft';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -285,7 +289,12 @@ function mergeList(A = [], B = [], fn) {
   return [...m.values()];
 }
 const mergePaper = (a, b) => ({ ...newer(a, b), tasks: mergeList(a.tasks, b.tasks), rounds: mergeList(a.rounds, b.rounds, (x, y) => ({ ...newer(x, y), items: mergeList(x.items, y.items) })) });
-const mergeData = (a, b) => ({ v: 1, papers: mergeList(a.papers, b.papers, mergePaper) });
+function mergeInbox(a, b) {
+  if (!a || !b) return a || b || undefined;
+  const k = newer(a, b);
+  return { ...k, done: [...new Set([...(a.done || []), ...(b.done || [])])] };
+}
+const mergeData = (a, b) => { const o = { v: 1, papers: mergeList(a.papers, b.papers, mergePaper) }, ib = mergeInbox(a.inbox, b.inbox); if (ib) o.inbox = ib; return o; };
 
 // ── normalise imported JSON (values are text, never markup) ──
 const S = v => v == null ? '' : String(v);
@@ -530,6 +539,96 @@ function editPaper(p) {
     p.deleted = true; p.mt = Date.now(); $('#modal-root').innerHTML = ''; touch(); location.hash = '';
   });
 }
+// Add papers, rounds, comments and tasks that are not there yet; never overwrite existing ones.
+// Optional ops: {op:'update', paper, fields:{title, short, journal, ms, stage, due, link}}
+//               {op:'removeTasks', paper, ids:[...], onlyUndone:true}
+function importObj(o, targetId) {
+  const list = Array.isArray(o) ? o : Array.isArray(o.papers) ? o.papers : (o.paper || (o.id || o.title)) ? [o.paper || o] : [];
+  let added = 0, last = null;
+  for (const raw of list) {
+    const np = normPaper(targetId ? { ...raw, id: targetId } : raw), ex = findPaper(np.id);
+    if (!ex) { DATA.papers.push(np); added++; last = np; continue; }
+    last = ex;
+    for (const t of np.tasks) if (!(ex.tasks || []).some(x => x.id === t.id)) { (ex.tasks = ex.tasks || []).push(t); added++; }
+    for (const r of np.rounds) {
+      const er = (ex.rounds || []).find(x => x.id === r.id);
+      if (!er) { (ex.rounds = ex.rounds || []).push(r); added++; continue; }
+      for (const i of r.items) if (!er.items.some(x => x.id === i.id)) { er.items.push(i); added++; }
+    }
+  }
+  const now = Date.now();
+  for (const op of Array.isArray(o.ops) ? o.ops : []) {
+    const p = findPaper(S(op.paper)); if (!p) continue; last = last || p;
+    if (op.op === 'update' && op.fields) {
+      for (const k of ['title', 'short', 'journal', 'ms', 'stage', 'due', 'link']) if (k in op.fields) p[k] = S(op.fields[k]);
+      p.mt = now; added++;
+    }
+    if (op.op === 'removeTasks' && Array.isArray(op.ids)) {
+      for (const t of live(p.tasks)) if (op.ids.map(S).includes(t.id) && !(op.onlyUndone && t.done)) { t.deleted = true; t.mt = now; added++; }
+    }
+  }
+  return { added, last };
+}
+
+// ── inbox ──
+let inboxBusy = false;
+// save now and wait until the data is stored (or give up after ~30 s)
+async function flush() {
+  for (let i = 0; i < 30 && (dirty || saving); i++) { if (dirty && !saving) await save(); else await new Promise(r => setTimeout(r, 1000)); }
+  return !dirty;
+}
+async function ensureInboxKey() {
+  if (!TOKEN || !DATA) return;
+  if (!DATA.inbox || !DATA.inbox.priv) {
+    const kp = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
+    DATA.inbox = { priv: await crypto.subtle.exportKey('jwk', kp.privateKey), pub: await crypto.subtle.exportKey('jwk', kp.publicKey), done: [], mt: Date.now() };
+    dirty = true;
+    if (!(await flush())) return; // publish the public key only once the private key is stored
+  }
+  let have = null;
+  try { const j = await gh(cpath(INBOX_KEY) + '?ref=' + REPO.branch + '&t=' + Date.now(), { cache: 'no-store' }); have = { file: JSON.parse(b64dec(j.content)), sha: j.sha }; }
+  catch (e) { if (!/GitHub 404/.test(e.message)) return; }
+  if (have && have.file.pub && have.file.pub.n === DATA.inbox.pub.n) return;
+  const body = { message: 'Paper Station: publish inbox key', branch: REPO.branch,
+    content: b64enc(JSON.stringify({ v: 1, alg: 'RSA-OAEP-256 + A256GCM', pub: DATA.inbox.pub, created: new Date().toISOString(),
+      note: 'Public key for adding encrypted items to the Paper Station inbox (paper/inbox/*.json). Only the page can decrypt them.' }, null, 1) + '\n') };
+  if (have) body.sha = have.sha;
+  try { await gh(cpath(INBOX_KEY), { method: 'PUT', body: JSON.stringify(body) }); } catch (e) { console.error(e); }
+}
+async function checkInbox() {
+  if (!TOKEN || !DATA || !DATA.inbox || !DATA.inbox.priv || inboxBusy) return;
+  inboxBusy = true;
+  try {
+    let list;
+    try { list = await gh(cpath(INBOX_DIR) + '?ref=' + INBOX_BRANCH + '&t=' + Date.now(), { cache: 'no-store' }); }
+    catch (e) { if (/GitHub 404/.test(e.message)) return; throw e; }
+    const files = (Array.isArray(list) ? list : []).filter(f => f.type === 'file' && /\.json$/.test(f.name));
+    if (!files.length) return;
+    const priv = await crypto.subtle.importKey('jwk', DATA.inbox.priv, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+    let n = 0; const applied = [];
+    for (const f of files) {
+      if ((DATA.inbox.done || []).includes(f.name)) { applied.push(f); continue; }
+      let payload;
+      try {
+        const j = await gh(cpath(INBOX_DIR + '/' + f.name) + '?ref=' + INBOX_BRANCH, { cache: 'no-store' });
+        const env = JSON.parse(b64dec(j.content));
+        const k = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, priv, u8(env.ek)), 'AES-GCM', false, ['decrypt']);
+        payload = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.iv) }, k, u8(env.ct))));
+      } catch (e) { console.warn('Inbox item could not be read:', f.name); continue; }
+      n += importObj(payload).added;
+      (DATA.inbox.done = DATA.inbox.done || []).push(f.name); DATA.inbox.mt = Date.now(); applied.push(f);
+    }
+    if (n || applied.length) { dirty = true; if (!(await flush())) return; } // keep the inbox files until the changes are stored
+    for (const f of applied) {
+      try { await gh(cpath(INBOX_DIR + '/' + f.name), { method: 'DELETE', body: JSON.stringify({ message: 'Paper Station: inbox item applied', sha: f.sha, branch: INBOX_BRANCH }) }); } catch (e) {}
+    }
+    if (n) { softRender(); sync(T(`Added ${n} item(s) from the inbox`, `已从收件箱添加 ${n} 项`), 'ok'); }
+  } catch (e) { console.error(e); }
+  finally { inboxBusy = false; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkInbox(); });
+setInterval(() => { if (!document.hidden) checkInbox(); }, 60000);
+
 function importDialog(target) {
   const m = modal(`<h2>${T('Import JSON', '导入 JSON')}</h2>
     <p class="msg">${target ? T('Adds new review rounds, comments and tasks to this paper. Existing notes are kept.', '为这篇文章添加新的审稿轮次、意见和任务，已有笔记不会被覆盖。') : T('A paper (with rounds and tasks) as JSON. If a paper with the same id exists, only new rounds, comments and tasks are added.', '导入一篇文章（含审稿轮次和任务）。若已有相同 id 的文章，只添加新的轮次、意见和任务。')}</p>
@@ -542,19 +641,7 @@ function importDialog(target) {
   f.onchange = async () => { if (f.files[0]) $('#i-text', m).value = await f.files[0].text(); };
   $('#i-ok', m).addEventListener('click', () => {
     let o; try { o = JSON.parse($('#i-text', m).value); } catch (e) { $('#i-msg', m).textContent = T('This is not valid JSON.', 'JSON 格式不正确。'); $('#i-msg', m).className = 'msg err'; return; }
-    const list = Array.isArray(o) ? o : Array.isArray(o.papers) ? o.papers : [o.paper || o];
-    let added = 0, last = null;
-    for (const raw of list) {
-      const np = normPaper(target ? { ...raw, id: target.id } : raw), ex = findPaper(np.id);
-      if (!ex) { DATA.papers.push(np); added++; last = np; continue; }
-      last = ex;
-      for (const t of np.tasks) if (!(ex.tasks || []).some(x => x.id === t.id)) { (ex.tasks = ex.tasks || []).push(t); added++; }
-      for (const r of np.rounds) {
-        const er = (ex.rounds || []).find(x => x.id === r.id);
-        if (!er) { (ex.rounds = ex.rounds || []).push(r); added++; continue; }
-        for (const i of r.items) if (!er.items.some(x => x.id === i.id)) { er.items.push(i); added++; }
-      }
-    }
+    const { added, last } = importObj(o, target && target.id);
     $('#modal-root').innerHTML = '';
     if (added) touch();
     if (last) { if (location.hash === '#p-' + encodeURIComponent(last.id)) route(); else location.hash = 'p-' + encodeURIComponent(last.id); }
@@ -629,6 +716,8 @@ async function showApp() {
   $('#gate').hidden = true; $('#app').hidden = false; $('#signout').hidden = false;
   if (!TOKEN) sync(T('Read-only', '只读'), 'err');
   route();
+  try { await ensureInboxKey(); } catch (e) { console.error(e); }
+  checkInbox();
 }
 $('#signout').addEventListener('click', signOut);
 $('#f-gate').addEventListener('submit', async e => {
