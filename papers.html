@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="site-fonts.js"></script>
+<script src="site-theme.js"></script>
+<script src="site-lang.js"></script>
+<script src="site-nav.js"></script>
+<meta name="robots" content="noindex, nofollow">
+<title>Paper Station</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+  /* Paper Station: private manuscript tracker. Data lives in papers/station.json, encrypted with the admin password
+     (PBKDF2-SHA256 -> AES-256-GCM) and decrypted only in the browser. Writes go through the GitHub Contents API with the
+     token stored in admin-auth.json (the same password unlocks both). */
+  :root {
+    --on-accent: #ffffff; --ink-2: #334155; --card-2: #fbfcfe;
+    --err: #b42318; --ok: #2f7a4f; --ok-bg: #e6f3ea; --warn: #8a5300; --warn-bg: #fcefd6;
+    --font-head: 'Source Serif 4', 'Noto Serif SC', Georgia, serif; --font-body: 'Source Sans 3', 'Noto Sans SC', system-ui, sans-serif;
+    --ink: #0d1b2a; --paper: #f5f7fa; --accent: #1b4f8a; --accent-light: #3b7dd8;
+    --subtle: #d3dce7; --muted: #647387; --highlight: #d6e3f5; --card-bg: #ffffff; --shadow: rgba(13, 27, 42, 0.06);
+  }
+  html[data-theme="dark"] {
+    --ink: #e3e9f1; --ink-2: #c5cfdb; --paper: #0e141c; --accent: #8fb9ef; --accent-light: #6fa3e6; --subtle: #2a3747; --muted: #97a5b7;
+    --highlight: #1c2d44; --card-bg: #151e2a; --card-2: #18222f; --shadow: rgba(0, 0, 0, 0.35);
+    --on-accent: #0b1320; --err: #ff8f80; --ok: #7fcf9e; --ok-bg: #16301f; --warn: #f0c46a; --warn-bg: #3a2d12;
+    color-scheme: dark;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; min-width: 0; }
+  html, body { overflow-x: clip; }
+  html { scroll-padding-top: 76px; }
+  body { font-family: var(--font-body); background: var(--paper); color: var(--ink); line-height: 1.6; -webkit-font-smoothing: antialiased; min-height: 100vh; }
+  a { color: var(--accent); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent-light); outline-offset: 2px; }
+
+  /* Top bar (same as the other private pages) */
+  .top-bar { position: sticky; top: 0; z-index: 50; background: var(--paper); border-bottom: 1px solid var(--subtle); }
+  .top-bar-inner { margin: 0 auto; padding: 0 1.4rem; height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .back-link { display: inline-flex; align-items: center; gap: 0.5rem; text-decoration: none; color: var(--accent); font-family: 'Pinyon Script', cursive; font-size: 1.68rem; white-space: nowrap; }
+  .back-arrow { font-family: var(--font-body); font-size: 1.1rem; }
+  .bar-right { display: flex; align-items: center; gap: 0.9rem; }
+  .sync { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+  .sync.err { color: var(--err); } .sync.ok { color: var(--ok); }
+  .lang-toggle { display: flex; border: 1px solid var(--subtle); border-radius: 100px; overflow: hidden; }
+  .lang-btn { border: none; background: none; padding: 0.25rem 0.75rem; font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+  .lang-btn.active { background: var(--accent); color: var(--on-accent); }
+  .linkbtn { border: none; background: none; color: var(--muted); font-size: 0.85rem; text-decoration: underline; }
+
+  /* Password gate */
+  .gate { min-height: calc(100vh - 60px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 16px; }
+  .gate-card { width: 100%; max-width: 420px; background: var(--card-bg); border: 1px solid var(--subtle); border-radius: 12px; padding: 2rem 2rem 1.5rem; box-shadow: 0 12px 40px var(--shadow); }
+  .gate-icon { width: 48px; height: 48px; border-radius: 100px; background: var(--highlight); color: var(--accent); display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; }
+  .gate-icon svg { width: 22px; height: 22px; }
+  .gate h1 { font-family: var(--font-head); font-weight: 400; font-size: 1.9rem; text-align: center; margin-bottom: 0.3rem; }
+  .gate p.lead { color: var(--muted); text-align: center; font-size: 0.95rem; margin-bottom: 1.3rem; }
+  .gate label.f { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 0.3rem; }
+  .check { display: flex; align-items: center; gap: 0.45rem; margin: 0.8rem 0 1rem; font-size: 0.92rem; cursor: pointer; }
+  .gate-msg { min-height: 1.4em; margin-top: 0.7rem; text-align: center; font-size: 0.92rem; color: var(--err); }
+  .gate-foot { margin-top: 1.4rem; font-size: 0.9rem; color: var(--muted); text-align: center; max-width: 440px; }
+  input[type=password], input[type=text], input[type=date], input[type=search], input[type=url], textarea, select {
+    width: 100%; padding: 0.55rem 0.7rem; border: 1px solid var(--subtle); border-radius: 6px; font: inherit; font-size: 16px; background: var(--card-bg); color: var(--ink); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 40px; padding: 0.5rem 1rem; border-radius: 6px; border: 1.5px solid var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 0.95rem; transition: all 0.2s; text-decoration: none; }
+  .btn:hover { background: var(--card-bg); color: var(--accent); }
+  .btn:disabled { opacity: 0.6; cursor: wait; }
+  .btn.block { width: 100%; }
+  .btn.ghost { background: transparent; color: var(--accent); }
+  .btn.ghost:hover { background: var(--accent); color: var(--on-accent); }
+  .btn.danger { border-color: var(--err); background: transparent; color: var(--err); }
+
+  /* Layout */
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 2rem max(4vw, 16px) 4rem; }
+  h1.title { font-family: var(--font-head); font-weight: 400; font-size: clamp(2rem, 4vw, 2.7rem); line-height: 1.1; }
+  .lead2 { color: var(--muted); margin-top: 0.35rem; }
+  .head-row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; justify-content: space-between; margin-bottom: 1.6rem; }
+  .head-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .kpis { display: flex; flex-wrap: wrap; gap: 0.6rem 2rem; margin: 0 0 1.6rem; }
+  .kpi b { display: block; font-family: var(--font-head); font-size: 2rem; font-weight: 400; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .kpi span { color: var(--muted); font-size: 0.88rem; }
+
+  /* Paper cards */
+  .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 1rem; }
+  .pcard { display: flex; flex-direction: column; gap: 0.55rem; background: var(--card-bg); border: 1px solid var(--subtle); border-radius: 12px; padding: 1.2rem 1.3rem; text-decoration: none; color: inherit; transition: border-color 0.2s, box-shadow 0.2s; }
+  .pcard:hover { border-color: var(--accent); box-shadow: 0 8px 24px var(--shadow); }
+  .pcard .short { font-size: 0.82rem; font-weight: 600; color: var(--accent); }
+  .pcard h3 { font-family: var(--font-head); font-weight: 400; font-size: 1.25rem; line-height: 1.3; }
+  .meta { color: var(--muted); font-size: 0.9rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; }
+  .pill { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 100px; background: var(--highlight); color: var(--accent); font-size: 0.82rem; font-weight: 600; }
+  .pill.due { background: var(--warn-bg); color: var(--warn); }
+  .prog { display: flex; height: 8px; border-radius: 100px; overflow: hidden; background: var(--subtle); margin-top: auto; }
+  .prog i { display: block; height: 100%; }
+  .s-done { background: var(--ok); } .s-rebut { background: var(--muted); } .s-doing { background: var(--accent-light); } .s-todo { background: var(--subtle); }
+  .counts { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; font-size: 0.85rem; color: var(--muted); }
+  .counts b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 100px; margin-right: 0.35rem; }
+  .empty { border: 1.5px dashed var(--subtle); border-radius: 12px; padding: 2.2rem; text-align: center; color: var(--muted); }
+
+  /* Paper detail */
+  .crumb { display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; font-size: 0.95rem; margin-bottom: 1rem; }
+  .ptitle { font-family: var(--font-head); font-weight: 400; font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.2; max-width: 52rem; }
+  .detail-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 1.5rem 2rem; align-items: start; margin-bottom: 2rem; }
+  .box { background: var(--card-bg); border: 1px solid var(--subtle); border-radius: 12px; padding: 1.1rem 1.2rem; }
+  .box h2 { font-size: 1rem; font-weight: 700; margin-bottom: 0.6rem; display: flex; justify-content: space-between; gap: 0.5rem; }
+  .tasks { list-style: none; display: grid; gap: 0.25rem; }
+  .tasks li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.5rem; align-items: start; padding: 0.25rem 0; }
+  .tasks input[type=checkbox] { width: 18px; height: 18px; margin-top: 0.2rem; accent-color: var(--ok); }
+  .tasks li.done span { text-decoration: line-through; color: var(--muted); }
+  .x { border: none; background: none; color: var(--muted); font-size: 1.1rem; line-height: 1; padding: 0.2rem 0.4rem; border-radius: 4px; }
+  .x:hover { color: var(--err); background: var(--highlight); }
+  .addrow { display: flex; gap: 0.4rem; margin-top: 0.6rem; }
+  .addrow .btn { flex: none; }
+
+  .round-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.6rem 1rem; border-top: 3px solid var(--ink); padding-top: 0.8rem; margin-top: 1rem; }
+  .round-h h2 { font-family: var(--font-head); font-weight: 400; font-size: 1.6rem; }
+  .toolbar { position: sticky; top: 60px; z-index: 10; background: var(--paper); display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; padding: 0.7rem 0; border-bottom: 1px solid var(--subtle); }
+  .seg { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  .chip { min-height: 36px; padding: 0.3rem 0.75rem; border: 1px solid var(--subtle); border-radius: 100px; background: var(--card-bg); font-size: 0.88rem; }
+  .chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .toolbar input[type=search] { width: min(240px, 100%); }
+  .rev-h { font-size: 1.15rem; font-weight: 700; margin: 1.8rem 0 0.2rem; }
+  .item { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0 1.4rem; padding: 1.4rem 0; border-bottom: 1px solid var(--subtle); }
+  .code { font-family: var(--font-head); font-size: 2rem; line-height: 1; }
+  .code small { display: block; font-family: var(--font-body); font-size: 0.78rem; color: var(--muted); margin-bottom: 0.35rem; }
+  .badge { display: inline-block; margin-top: 0.7rem; font-family: var(--font-body); font-size: 0.78rem; font-weight: 600; padding: 0.1rem 0.55rem; border-radius: 100px; }
+  .badge.todo { border: 1px solid var(--subtle); color: var(--muted); } .badge.doing { background: var(--highlight); color: var(--accent); }
+  .badge.done { background: var(--ok-bg); color: var(--ok); } .badge.rebut { background: var(--subtle); color: var(--ink-2); }
+  .item h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.7rem; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1.6rem; }
+  .pair > div { border-top: 1px solid var(--subtle); padding-top: 0.5rem; }
+  .pair p { margin-bottom: 0.65em; }
+  .lab { font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 0.2rem; }
+  .en { font-size: 0.97rem; } .zh { font-size: 1rem; line-height: 1.75; }
+  body.only-en .zh, body.only-zh .en { display: none; }
+  body.only-en .pair, body.only-zh .pair { grid-template-columns: minmax(0, 1fr); }
+  details.hint { margin-top: 0.6rem; background: var(--highlight); border-radius: 8px; padding: 0.5rem 0.8rem; }
+  details.hint summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; color: var(--accent); }
+  details.hint p { margin-top: 0.4rem; font-size: 0.95rem; }
+  .work { margin-top: 1rem; border-left: 3px solid var(--accent); padding-left: 1rem; }
+  .stat { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 0.7rem; }
+  .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; }
+  .fields label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 0.2rem; }
+  .fields label span { font-weight: 400; color: var(--muted); }
+  .fields textarea { min-height: 92px; resize: vertical; line-height: 1.5; overflow: hidden; }
+
+  /* Modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(13, 27, 42, 0.5); z-index: 100; display: grid; place-items: center; padding: 4vh 16px; }
+  .modal { background: var(--card-bg); border-radius: 12px; padding: 1.4rem 1.5rem; width: 100%; max-width: 640px; max-height: 92vh; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); display: grid; gap: 0.8rem; }
+  .modal.wide { max-width: 920px; }
+  .modal h2 { font-family: var(--font-head); font-weight: 400; font-size: 1.5rem; }
+  .modal .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.7rem; }
+  .modal label { font-size: 0.82rem; font-weight: 600; color: var(--muted); display: block; margin-bottom: 0.2rem; }
+  .modal .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; align-items: center; }
+  .modal .acts .left { margin-right: auto; }
+  .modal textarea.out { min-height: 50vh; font-size: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .msg { font-size: 0.9rem; color: var(--muted); } .msg.err { color: var(--err); }
+
+  @media (max-width: 1000px) { .fields { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 860px) { .detail-top { grid-template-columns: minmax(0, 1fr); } .toolbar { position: static; } }
+  @media (max-width: 760px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 600px) {
+    .top-bar-inner { padding: 0 0.9rem; } .sync { display: none; }
+    .item { grid-template-columns: minmax(0, 1fr); } .code { font-size: 1.5rem; margin-bottom: 0.6rem; }
+    .code small { display: inline; margin-right: 0.5rem; } .badge { margin: 0 0 0 0.5rem; vertical-align: middle; }
+    .modal .row2 { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="top-bar">
+  <div class="top-bar-inner">
+    <a href="index.html" class="back-link"><span class="back-arrow">←</span> <span>Hui Tang</span></a>
+    <div class="bar-right">
+      <span class="sync" id="sync" aria-live="polite"></span>
+      <button type="button" class="linkbtn" id="signout" hidden data-en="Sign out" data-zh="退出">Sign out</button>
+      <button type="button" class="icon-btn theme-btn" data-theme-toggle aria-label="Switch to dark mode"></button>
+      <div class="lang-toggle" id="lang-toggle">
+        <button class="lang-btn active" data-lang="en">EN</button>
+        <button class="lang-btn" data-lang="zh">中</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Password gate -->
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <div class="gate-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></div>
+    <h1>Paper Station</h1>
+    <p class="lead" data-en="Private manuscript tracker. Enter the admin password." data-zh="私密的论文进度站，请输入管理员密码。">Private manuscript tracker. Enter the admin password.</p>
+    <form id="f-gate" autocomplete="on">
+      <input type="text" name="username" value="admin" autocomplete="username" hidden>
+      <label class="f" for="pw" data-en="Password" data-zh="密码">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <label class="check"><input type="checkbox" id="keep"> <span data-en="Keep me signed in on this device" data-zh="在此设备上保持登录">Keep me signed in on this device</span></label>
+      <button class="btn block" id="go" type="submit" data-en="Unlock" data-zh="解锁">Unlock</button>
+      <p class="gate-msg" id="gate-msg"></p>
+    </form>
+  </div>
+  <p class="gate-foot" data-en="Manuscripts and reviews are stored encrypted and decrypted only in your browser." data-zh="稿件和审稿意见均加密存储，仅在你的浏览器中解密。">Manuscripts and reviews are stored encrypted and decrypted only in your browser.</p>
+</div>
+
+<main id="app" hidden></main>
+<div id="modal-root"></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<script>
+{
+const REPO = { owner: 'tanghuii', name: 'tanghuii.github.io', branch: 'main' };
+const AUTH_PATH = 'admin-auth.json', DATA_PATH = 'papers/station.json', ITER = 600000;
+const SS = 'ps_session', LSK = 'ps_session_keep', DRAFT = 'ps_draft';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const rand = () => Math.random().toString(36).slice(2, 10);
+let LANG = window.SiteLang ? SiteLang.initial() : 'en';
+const T = (en, zh) => LANG === 'zh' ? zh : en;
+const ST = [['todo', 'To do', '未处理'], ['doing', 'In progress', '进行中'], ['done', 'Resolved', '已解决'], ['rebut', 'Explain / no change', '解释/不改']];
+const SK = Object.fromEntries(ST.map(s => [s[0], 1]));
+const stL = k => { const s = ST.find(x => x[0] === k) || ST[0]; return T(s[1], s[2]); };
+
+let TOKEN = null, KEY = null, SALT = null, SHA = null, DATA = null;
+let dirty = false, saving = false, again = false, saveT = null, draftT = null;
+const V = { rev: 'all', st: 'all', q: '', show: 'both' };
+
+// ── storage helpers ──
+const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
+const b64enc = str => { const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+const b64dec = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, '')), c => c.charCodeAt(0)));
+const u8 = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+const b64u8 = a => { let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+
+// ── crypto ──
+async function derive(pw, salt, iter, extractable) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, base, { name: 'AES-GCM', length: 256 }, !!extractable, ['encrypt', 'decrypt']);
+}
+async function seal(obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, KEY, new TextEncoder().encode(JSON.stringify(obj))));
+  return { v: 1, kdf: 'PBKDF2-SHA256', iter: ITER, salt: b64u8(SALT), iv: b64u8(iv), ct: b64u8(ct), updated: new Date().toISOString(),
+    note: 'Paper Station data (AES-256-GCM, key derived from the admin password).' };
+}
+async function unseal(file, key) {
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(file.iv) }, key, u8(file.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+// ── GitHub ──
+async function fetchT(url, opts = {}, ms = 30000) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try { return await fetch(url, { ...opts, signal: ctl.signal }); } finally { clearTimeout(t); }
+}
+async function gh(path, opts = {}) {
+  const res = await fetchT('https://api.github.com' + path, { ...opts, headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + TOKEN, 'X-GitHub-Api-Version': '2022-11-28' } }, /PUT/.test(opts.method || '') ? 120000 : 30000);
+  if (!res.ok) { let m = res.statusText; try { m = (await res.json()).message || m; } catch (e) {} throw new Error('GitHub ' + res.status + ': ' + m); }
+  return res.json();
+}
+const cpath = p => `/repos/${REPO.owner}/${REPO.name}/contents/${p}`;
+// public read: GitHub API first (fresh), then the Pages copy
+async function readPublic(path) {
+  try {
+    const r = await fetchT('https://api.github.com' + cpath(path) + '?ref=' + REPO.branch + '&t=' + Date.now(), { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' }, 12000);
+    if (r.status === 404) return null;
+    if (r.ok) { const j = await r.json(); return { file: JSON.parse(b64dec(j.content)), sha: j.sha }; }
+  } catch (e) {}
+  const r = await fetchT(path + '?t=' + Date.now(), { cache: 'no-store' }, 12000);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('Could not load ' + path);
+  return { file: await r.json(), sha: null };
+}
+async function readData() {
+  if (!TOKEN) return readPublic(DATA_PATH);
+  try { const j = await gh(cpath(DATA_PATH) + '?ref=' + REPO.branch + '&t=' + Date.now(), { cache: 'no-store' }); return { file: JSON.parse(b64dec(j.content)), sha: j.sha }; }
+  catch (e) { if (/GitHub 404/.test(e.message)) return null; throw e; }
+}
+
+// ── merge: newest edit wins per paper, task, round and comment (mt = edit time) ──
+const newer = (a, b) => ((b && b.mt) || 0) > ((a && a.mt) || 0) ? b : a;
+function mergeList(A = [], B = [], fn) {
+  const m = new Map(); for (const x of A) m.set(x.id, x);
+  for (const y of B) { const x = m.get(y.id); m.set(y.id, x ? (fn ? fn(x, y) : newer(x, y)) : y); }
+  return [...m.values()];
+}
+const mergePaper = (a, b) => ({ ...newer(a, b), tasks: mergeList(a.tasks, b.tasks), rounds: mergeList(a.rounds, b.rounds, (x, y) => ({ ...newer(x, y), items: mergeList(x.items, y.items) })) });
+const mergeData = (a, b) => ({ v: 1, papers: mergeList(a.papers, b.papers, mergePaper) });
+
+// ── normalise imported JSON (values are text, never markup) ──
+const S = v => v == null ? '' : String(v);
+const arr = v => Array.isArray(v) ? v.map(S) : (v ? [S(v)] : []);
+function normItem(i, now) { return { id: S(i.id) || rand(), r: Number(i.r) || 1, c: S(i.c), sec: S(i.sec), t: S(i.t), en: arr(i.en), zh: arr(i.zh), h: S(i.h), status: SK[i.status] ? i.status : 'todo', note: S(i.note), solution: S(i.solution), response: S(i.response), mt: now }; }
+function normPaper(o) {
+  const now = Date.now();
+  return { id: (S(o.id) || 'p-' + rand()).replace(/[^\w.-]/g, '-'), title: S(o.title) || 'Untitled', short: S(o.short), journal: S(o.journal), ms: S(o.ms), stage: S(o.stage), due: S(o.due), link: S(o.link), mt: now,
+    tasks: (o.tasks || []).map(t => ({ id: S(t.id) || rand(), text: S(t.text), done: !!t.done, mt: now })),
+    rounds: (o.rounds || []).map(r => ({ id: S(r.id) || rand(), label: S(r.label) || 'Round', received: S(r.received), mt: now, items: (r.items || []).map(i => normItem(i, now)) })) };
+}
+
+// ── sync state ──
+function sync(t, cls) { const s = $('#sync'); s.textContent = t; s.className = 'sync' + (cls ? ' ' + cls : ''); }
+function touch() {
+  dirty = true; sync(T('Unsaved changes', '有未保存的修改'));
+  clearTimeout(draftT); draftT = setTimeout(saveDraft, 800);
+  clearTimeout(saveT); saveT = setTimeout(save, 8000);
+}
+async function saveDraft() { if (!KEY || !DATA) return; try { ls.set(DRAFT, JSON.stringify(await seal(DATA))); } catch (e) {} }
+async function save() {
+  clearTimeout(saveT);
+  if (!dirty || !TOKEN) { if (!TOKEN && dirty) sync(T('Read-only: cannot save', '只读：无法保存'), 'err'); return; }
+  if (saving) { again = true; return; }
+  saving = true; again = false; sync(T('Saving…', '保存中…'));
+  try {
+    for (let attempt = 0; ; attempt++) {
+      const cur = await readData();
+      if (cur && cur.sha !== SHA) { DATA = mergeData(await unseal(cur.file, KEY), DATA); softRender(); }
+      dirty = false;
+      const body = { message: 'Update Paper Station', content: b64enc(JSON.stringify(await seal(DATA)) + '\n'), branch: REPO.branch };
+      if (cur && cur.sha) body.sha = cur.sha;
+      try { const r = await gh(cpath(DATA_PATH), { method: 'PUT', body: JSON.stringify(body) }); SHA = r.content.sha; break; }
+      catch (e) { dirty = true; if (!/GitHub 409|GitHub 422/.test(e.message) || attempt >= 2) throw e; await new Promise(r => setTimeout(r, 1200)); }
+    }
+    ls.set(DRAFT, null); if (dirty) touch(); else sync(T('Saved', '已保存'), 'ok');
+  } catch (e) { dirty = true; sync(T('Save failed, kept on this device', '保存失败，已存本机'), 'err'); console.error(e); saveDraft(); }
+  finally { saving = false; if (again) save(); }
+}
+addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+// ── sign in ──
+function storeSession(keep, raw) {
+  const v = JSON.stringify({ gh: TOKEN, k: b64u8(new Uint8Array(raw)), salt: b64u8(SALT) });
+  ss.set(SS, v); ls.set(LSK, keep ? v : null);
+}
+async function unlock(pw, keep) {
+  const auth = await readPublic(AUTH_PATH);
+  if (!auth) throw new Error(T('Password sign-in is not set up. Enable it in the Site Manager first.', '尚未设置密码登录，请先在 Site Manager 中启用。'));
+  const a = auth.file; let bundle;
+  try { bundle = await unseal(a, await derive(pw, u8(a.salt), a.iter || ITER)); } catch (e) { throw new Error(T('Wrong password.', '密码错误。')); }
+  TOKEN = bundle.gh || null;
+  const cur = await readData();
+  SALT = cur ? u8(cur.file.salt) : crypto.getRandomValues(new Uint8Array(16));
+  const ek = await derive(pw, SALT, cur ? cur.file.iter || ITER : ITER, true), raw = await crypto.subtle.exportKey('raw', ek);
+  KEY = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  DATA = cur ? await unseal(cur.file, KEY) : { v: 1, papers: [] }; SHA = cur ? cur.sha : null;
+  storeSession(keep, raw);
+}
+async function resume() {
+  const raw = ss.get(SS) || ls.get(LSK); if (!raw) return false;
+  try {
+    const s = JSON.parse(raw); TOKEN = s.gh || null; SALT = u8(s.salt);
+    KEY = await crypto.subtle.importKey('raw', u8(s.k), 'AES-GCM', false, ['encrypt', 'decrypt']);
+    const cur = await readData();
+    if (cur && cur.file.salt !== s.salt) throw new Error('key changed');
+    DATA = cur ? await unseal(cur.file, KEY) : { v: 1, papers: [] }; SHA = cur ? cur.sha : null;
+    ss.set(SS, raw); return true;
+  } catch (e) { ss.set(SS, null); ls.set(LSK, null); TOKEN = KEY = null; return false; }
+}
+async function restoreDraft() {
+  const d = ls.get(DRAFT); if (!d) return;
+  try {
+    const f = JSON.parse(d); if (f.salt !== b64u8(SALT)) return;
+    const merged = mergeData(DATA, await unseal(f, KEY));
+    if (JSON.stringify(merged) !== JSON.stringify(DATA)) { DATA = merged; touch(); }
+  } catch (e) {}
+}
+function signOut() { ss.set(SS, null); ls.set(LSK, null); ls.set(DRAFT, null); dirty = false; location.hash = ''; location.reload(); }
+
+// ── progress ──
+const live = l => (l || []).filter(x => !x.deleted);
+function count(p) {
+  const c = { todo: 0, doing: 0, done: 0, rebut: 0 }, items = [];
+  for (const r of live(p.rounds)) for (const i of live(r.items)) { c[i.status || 'todo']++; items.push(i); }
+  const tasks = live(p.tasks), tdone = tasks.filter(t => t.done).length;
+  const total = items.length + tasks.length, closed = c.done + c.rebut + tdone;
+  return { c, items: items.length, tasks: tasks.length, tdone, total, closed, pct: total ? Math.round(closed / total * 100) : 0 };
+}
+function bar(p, k) {
+  const T2 = k.total || 1;
+  return `<div class="prog" role="img" aria-label="${k.closed}/${k.total}"><i class="s-done" style="width:${(k.c.done + k.tdone) / T2 * 100}%"></i><i class="s-rebut" style="width:${k.c.rebut / T2 * 100}%"></i><i class="s-doing" style="width:${k.c.doing / T2 * 100}%"></i></div>`;
+}
+const papers = () => live(DATA.papers).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || a.title.localeCompare(b.title));
+const findPaper = id => live(DATA.papers).find(p => p.id === id);
+
+// ── views ──
+function route() { const m = /^#p-(.+)$/.exec(location.hash); const p = m && findPaper(decodeURIComponent(m[1])); p ? renderPaper(p) : renderHome(); }
+function softRender() { const a = document.activeElement; if (a && /TEXTAREA|INPUT/.test(a.tagName) && $('#app').contains(a)) return; route(); }
+
+function renderHome() {
+  const ps = papers(); let nOpen = 0, closed = 0;
+  for (const p of ps) { const k = count(p); nOpen += k.total - k.closed; closed += k.closed; }
+  $('#app').innerHTML = `<div class="wrap">
+    <div class="head-row"><div><h1 class="title">Paper Station</h1><p class="lead2">${T('Every manuscript, its stage and what is left to do.', '每篇稿件的阶段和剩余任务。')}</p></div>
+      <div class="head-actions"><button class="btn ghost" data-act="import">${T('Import JSON', '导入 JSON')}</button><button class="btn" data-act="new">${T('New paper', '新建文章')}</button></div></div>
+    <div class="kpis"><div class="kpi"><b>${ps.length}</b><span>${T('papers', '篇文章')}</span></div><div class="kpi"><b>${nOpen}</b><span>${T('open items', '项待处理')}</span></div><div class="kpi"><b>${closed}</b><span>${T('closed', '项已完成')}</span></div></div>
+    ${ps.length ? `<div class="pgrid">${ps.map(card).join('')}</div>` : `<div class="empty">${T('No papers yet. Create one or import a JSON file.', '还没有文章。新建一篇，或导入 JSON 文件。')}</div>`}
+  </div>`;
+}
+function card(p) {
+  const k = count(p);
+  return `<a class="pcard" href="#p-${encodeURIComponent(p.id)}">
+    ${p.short ? `<span class="short">${esc(p.short)}</span>` : ''}
+    <h3>${esc(p.title)}</h3>
+    <div class="meta">${p.journal ? `<span>${esc(p.journal)}</span>` : ''}${p.ms ? `<span>${esc(p.ms)}</span>` : ''}</div>
+    <div class="meta">${p.stage ? `<span class="pill">${esc(p.stage)}</span>` : ''}${p.due ? `<span class="pill due">${T('Due', '截止')} ${esc(p.due)}</span>` : ''}</div>
+    ${bar(p, k)}
+    <div class="counts"><span><b>${k.closed}</b> / ${k.total} ${T('done', '已完成')} · ${k.pct}%</span>${k.items ? `<span>${T('Comments', '审稿意见')} <b>${k.c.done + k.c.rebut}</b>/${k.items}</span>` : ''}${k.tasks ? `<span>${T('Tasks', '任务')} <b>${k.tdone}</b>/${k.tasks}</span>` : ''}</div>
+  </a>`;
+}
+function renderPaper(p) {
+  const k = count(p);
+  const tasks = live(p.tasks);
+  $('#app').innerHTML = `<div class="wrap" data-pid="${esc(p.id)}">
+    <a class="crumb" href="#">← Paper Station</a>
+    <div class="detail-top">
+      <div>
+        ${p.short ? `<div class="meta" style="color:var(--accent);font-weight:600">${esc(p.short)}</div>` : ''}
+        <h1 class="ptitle">${esc(p.title)}</h1>
+        <div class="meta" style="margin-top:.5rem">${p.journal ? `<span>${esc(p.journal)}</span>` : ''}${p.ms ? `<span>${esc(p.ms)}</span>` : ''}${p.stage ? `<span class="pill">${esc(p.stage)}</span>` : ''}${p.due ? `<span class="pill due">${T('Due', '截止')} ${esc(p.due)}</span>` : ''}${/^https:\/\//.test(p.link || '') ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${T('Link', '链接')}</a>` : ''}</div>
+        <div style="margin:1rem 0 .4rem">${bar(p, k)}</div>
+        <div class="counts" id="pcounts"></div>
+        <div class="head-actions" style="margin-top:1rem"><button class="btn ghost" data-act="edit">${T('Edit details', '编辑信息')}</button><button class="btn ghost" data-act="import">${T('Import review round', '导入审稿轮次')}</button></div>
+      </div>
+      <div class="box"><h2><span>${T('Tasks', '任务')}</span><span class="meta">${k.tdone}/${k.tasks}</span></h2>
+        <ul class="tasks">${tasks.map(t => `<li class="${t.done ? 'done' : ''}" data-tid="${esc(t.id)}"><input type="checkbox" ${t.done ? 'checked' : ''} aria-label="${T('Done', '完成')}"><span>${esc(t.text)}</span><button class="x" data-act="deltask" aria-label="${T('Delete', '删除')}">×</button></li>`).join('') || `<li class="meta">${T('No tasks yet.', '还没有任务。')}</li>`}</ul>
+        <form class="addrow" data-act="addtask"><input type="text" placeholder="${T('Add a task', '添加任务')}" aria-label="${T('Add a task', '添加任务')}"><button class="btn" type="submit">+</button></form>
+      </div>
+    </div>
+    ${live(p.rounds).map(r => round(p, r)).join('')}
+  </div>`;
+  counts(p); fillAll(); applyFilters();
+}
+function counts(p) {
+  const k = count(p), el = $('#pcounts'); if (!el) return;
+  el.innerHTML = `<span><b>${k.closed}</b> / ${k.total} ${T('done', '已完成')} · ${k.pct}%</span>` + ST.map(([s]) => `<span><span class="dot s-${s}"></span>${stL(s)} <b>${k.c[s]}</b></span>`).join('');
+}
+function round(p, r) {
+  const items = live(r.items); let last = 0, h = '';
+  for (const i of items) { if (i.r !== last) { h += `<h3 class="rev-h" data-revh="${i.r}">Reviewer ${i.r}</h3>`; last = i.r; } h += item(i); }
+  const revs = [...new Set(items.map(i => i.r))];
+  return `<section data-rid="${esc(r.id)}">
+    <div class="round-h"><h2>${esc(r.label)}</h2><span class="meta">${r.received ? T('Received ', '收到于 ') + esc(r.received) + ' · ' : ''}${items.length} ${T('comments', '条意见')}</span>
+      <button class="btn ghost" data-act="letter">${T('Response letter', '生成 Response letter')}</button></div>
+    <div class="toolbar">
+      <div class="seg" data-f="rev">${[['all', T('All', '全部')], ...revs.map(x => [String(x), 'R' + x])].map(([v, l]) => `<button class="chip" data-v="${v}" aria-pressed="${V.rev === v}">${l}</button>`).join('')}</div>
+      <div class="seg" data-f="st">${[['all', T('Any status', '全部状态')], ...ST.map(s => [s[0], stL(s[0])])].map(([v, l]) => `<button class="chip" data-v="${v}" aria-pressed="${V.st === v}">${l}</button>`).join('')}</div>
+      <div class="seg" data-f="show">${[['both', T('Bilingual', '双语')], ['en', T('Original', '仅原文')], ['zh', T('Translation', '仅译文')]].map(([v, l]) => `<button class="chip" data-v="${v}" aria-pressed="${V.show === v}">${l}</button>`).join('')}</div>
+      <input type="search" data-f="q" value="${esc(V.q)}" placeholder="${T('Search comments and notes', '搜索意见和笔记')}" aria-label="${T('Search', '搜索')}">
+    </div>
+    ${h || `<p class="meta" style="padding:1rem 0">${T('No comments in this round.', '本轮没有意见。')}</p>`}
+  </section>`;
+}
+function item(i) {
+  return `<article class="item" data-iid="${esc(i.id)}">
+    <div class="code"><small>Reviewer ${i.r} · ${esc(i.sec)}</small>${esc(i.c)}<br><span class="badge ${i.status}" data-badge>${stL(i.status)}</span></div>
+    <div>
+      <h3>${esc(i.t)}</h3>
+      <div class="pair">
+        <div class="en"><div class="lab">Original</div>${i.en.map(x => `<p>${esc(x)}</p>`).join('')}</div>
+        <div class="zh"><div class="lab">译文</div>${i.zh.map(x => `<p>${esc(x)}</p>`).join('')}</div>
+      </div>
+      ${i.h ? `<details class="hint"><summary>${T('Notes from Claude', 'Claude 解读与建议')}</summary><p>${esc(i.h)}</p></details>` : ''}
+      <div class="work">
+        <div class="stat" role="group" aria-label="${T('Status', '状态')}">${ST.map(([s]) => `<button type="button" class="chip" data-s="${s}" aria-pressed="${s === i.status}">${stL(s)}</button>`).join('')}</div>
+        <div class="fields">
+          <div><label>${T('Notes', '批注')} <span>${T('ideas, questions', '想法、疑问')}</span><textarea data-k="note"></textarea></label></div>
+          <div><label>${T('Solution', '解决方案')} <span>${T('changes and analyses', '具体修改与分析')}</span><textarea data-k="solution"></textarea></label></div>
+          <div><label>Response to reviewer <span>${T('English', '英文回复')}</span><textarea data-k="response" placeholder="We thank the reviewer for…"></textarea></label></div>
+        </div>
+      </div>
+    </div></article>`;
+}
+const grow = t => { t.style.height = 'auto'; t.style.height = Math.max(92, t.scrollHeight + 2) + 'px'; };
+function ctx(el) {
+  const p = findPaper($('#app [data-pid]')?.dataset.pid); if (!p) return {};
+  const rid = el.closest('[data-rid]')?.dataset.rid, iid = el.closest('[data-iid]')?.dataset.iid;
+  const r = rid != null ? live(p.rounds).find(x => x.id === rid) : null;
+  return { p, r, i: r && iid != null ? live(r.items).find(x => x.id === iid) : null };
+}
+function fillAll() {
+  for (const a of document.querySelectorAll('#app [data-iid]')) {
+    const { i } = ctx(a); if (!i) continue;
+    for (const t of a.querySelectorAll('textarea')) { t.value = i[t.dataset.k] || ''; grow(t); }
+  }
+}
+function applyFilters() {
+  document.body.classList.toggle('only-en', V.show === 'en'); document.body.classList.toggle('only-zh', V.show === 'zh');
+  const q = V.q.trim().toLowerCase();
+  for (const sec of document.querySelectorAll('#app [data-rid]')) {
+    const seen = {};
+    for (const a of sec.querySelectorAll('[data-iid]')) {
+      const { i } = ctx(a); if (!i) continue;
+      const hay = [i.t, i.c, i.sec, ...i.en, ...i.zh, i.h, i.note, i.solution, i.response].join(' ').toLowerCase();
+      const ok = (V.rev === 'all' || String(i.r) === V.rev) && (V.st === 'all' || i.status === V.st) && (!q || hay.includes(q));
+      a.hidden = !ok; if (ok) seen[i.r] = 1;
+    }
+    for (const h of sec.querySelectorAll('[data-revh]')) h.hidden = !seen[h.dataset.revh];
+  }
+}
+
+// ── modals ──
+function modal(html, wide) {
+  const root = $('#modal-root');
+  root.innerHTML = `<div class="modal-bg"><div class="modal${wide ? ' wide' : ''}" role="dialog" aria-modal="true">${html}</div></div>`;
+  const bg = root.firstChild; bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-close]')) root.innerHTML = ''; });
+  return bg.firstChild;
+}
+addEventListener('keydown', e => { if (e.key === 'Escape') $('#modal-root').innerHTML = ''; });
+function editPaper(p) {
+  const isNew = !p; p = p || { title: '', short: '', journal: '', ms: '', stage: '', due: '', link: '' };
+  const m = modal(`<h2>${isNew ? T('New paper', '新建文章') : T('Edit details', '编辑信息')}</h2>
+    <div><label for="e-title">${T('Title', '标题')}</label><input id="e-title" type="text" value="${esc(p.title)}" required></div>
+    <div class="row2"><div><label for="e-short">${T('Short name', '简称')}</label><input id="e-short" type="text" value="${esc(p.short)}"></div><div><label for="e-stage">${T('Stage', '阶段')}</label><input id="e-stage" type="text" value="${esc(p.stage)}" placeholder="${T('e.g. Major revision · R1', '例如 Major revision · R1')}"></div></div>
+    <div class="row2"><div><label for="e-journal">${T('Journal', '期刊')}</label><input id="e-journal" type="text" value="${esc(p.journal)}"></div><div><label for="e-ms">${T('Manuscript ID', '稿件编号')}</label><input id="e-ms" type="text" value="${esc(p.ms)}"></div></div>
+    <div class="row2"><div><label for="e-due">${T('Due date', '截止日期')}</label><input id="e-due" type="date" value="${esc(p.due)}"></div><div><label for="e-link">${T('Link (https)', '链接（https）')}</label><input id="e-link" type="url" value="${esc(p.link)}"></div></div>
+    <p class="msg" id="e-msg"></p>
+    <div class="acts">${isNew ? '' : `<button class="btn danger left" id="e-del">${T('Delete paper', '删除文章')}</button>`}<button class="btn ghost" data-close>${T('Cancel', '取消')}</button><button class="btn" id="e-ok">${T('Save', '保存')}</button></div>`);
+  $('#e-title', m).focus();
+  $('#e-ok', m).addEventListener('click', () => {
+    const v = id => $(id, m).value.trim(); if (!v('#e-title')) { $('#e-msg', m).textContent = T('A title is needed.', '请填写标题。'); return; }
+    const t = isNew ? { id: 'p-' + rand(), tasks: [], rounds: [] } : p;
+    Object.assign(t, { title: v('#e-title'), short: v('#e-short'), stage: v('#e-stage'), journal: v('#e-journal'), ms: v('#e-ms'), due: v('#e-due'), link: v('#e-link'), mt: Date.now() });
+    if (isNew) DATA.papers.push(t);
+    $('#modal-root').innerHTML = ''; touch();
+    if (isNew) location.hash = 'p-' + encodeURIComponent(t.id); else route();
+  });
+  const del = $('#e-del', m);
+  if (del) del.addEventListener('click', () => {
+    if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = T('Click again to delete', '再点一次确认删除'); return; }
+    p.deleted = true; p.mt = Date.now(); $('#modal-root').innerHTML = ''; touch(); location.hash = '';
+  });
+}
+function importDialog(target) {
+  const m = modal(`<h2>${T('Import JSON', '导入 JSON')}</h2>
+    <p class="msg">${target ? T('Adds new review rounds, comments and tasks to this paper. Existing notes are kept.', '为这篇文章添加新的审稿轮次、意见和任务，已有笔记不会被覆盖。') : T('A paper (with rounds and tasks) as JSON. If a paper with the same id exists, only new rounds, comments and tasks are added.', '导入一篇文章（含审稿轮次和任务）。若已有相同 id 的文章，只添加新的轮次、意见和任务。')}</p>
+    <button class="btn ghost" id="i-file">${T('Choose a .json file', '选择 .json 文件')}</button>
+    <div><label for="i-text">${T('or paste JSON', '或粘贴 JSON')}</label><textarea id="i-text" class="out" style="min-height:30vh"></textarea></div>
+    <p class="msg" id="i-msg"></p>
+    <div class="acts"><button class="btn ghost" data-close>${T('Cancel', '取消')}</button><button class="btn" id="i-ok">${T('Import', '导入')}</button></div>`, true);
+  const f = $('#file'); f.value = '';
+  $('#i-file', m).addEventListener('click', () => f.click());
+  f.onchange = async () => { if (f.files[0]) $('#i-text', m).value = await f.files[0].text(); };
+  $('#i-ok', m).addEventListener('click', () => {
+    let o; try { o = JSON.parse($('#i-text', m).value); } catch (e) { $('#i-msg', m).textContent = T('This is not valid JSON.', 'JSON 格式不正确。'); $('#i-msg', m).className = 'msg err'; return; }
+    const list = Array.isArray(o) ? o : Array.isArray(o.papers) ? o.papers : [o.paper || o];
+    let added = 0, last = null;
+    for (const raw of list) {
+      const np = normPaper(target ? { ...raw, id: target.id } : raw), ex = findPaper(np.id);
+      if (!ex) { DATA.papers.push(np); added++; last = np; continue; }
+      last = ex;
+      for (const t of np.tasks) if (!(ex.tasks || []).some(x => x.id === t.id)) { (ex.tasks = ex.tasks || []).push(t); added++; }
+      for (const r of np.rounds) {
+        const er = (ex.rounds || []).find(x => x.id === r.id);
+        if (!er) { (ex.rounds = ex.rounds || []).push(r); added++; continue; }
+        for (const i of r.items) if (!er.items.some(x => x.id === i.id)) { er.items.push(i); added++; }
+      }
+    }
+    $('#modal-root').innerHTML = '';
+    if (added) touch();
+    if (last) { if (location.hash === '#p-' + encodeURIComponent(last.id)) route(); else location.hash = 'p-' + encodeURIComponent(last.id); }
+  });
+}
+function letter(p, r) {
+  let o = `# Response to reviewers\n\n${p.title}${p.ms ? ` (${p.ms})` : ''}\n${r.label}\n`, last = 0;
+  for (const i of live(r.items)) {
+    if (i.r !== last) { o += `\n## Reviewer ${i.r}\n`; last = i.r; }
+    o += `\n### ${i.sec}\n\n` + i.en.map(x => '> ' + x).join('\n>\n') + '\n\n';
+    o += `**Response:** ${(i.response || '').trim() || '[to be written]'}\n`;
+    if ((i.solution || '').trim()) o += `\n**Changes made (internal notes, edit before sending):** ${i.solution.trim()}\n`;
+  }
+  const m = modal(`<h2>Response letter</h2><textarea class="out" readonly></textarea><div class="acts"><span class="msg left" id="l-msg"></span><button class="btn ghost" data-close>${T('Close', '关闭')}</button><button class="btn" id="l-copy">${T('Copy', '复制')}</button></div>`, true);
+  const ta = $('textarea', m); ta.value = o;
+  $('#l-copy', m).addEventListener('click', () => navigator.clipboard.writeText(ta.value).then(() => $('#l-msg', m).textContent = T('Copied', '已复制')).catch(() => { ta.focus(); ta.select(); $('#l-msg', m).textContent = T('Press Ctrl/Cmd+C', '请按 Ctrl/Cmd+C 复制'); }));
+}
+
+// ── events ──
+const app = $('#app');
+app.addEventListener('click', e => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'new') return editPaper(null);
+  if (act === 'import') { const { p } = ctx(e.target); return importDialog(p || null); }
+  if (act === 'edit') return editPaper(ctx(e.target).p);
+  if (act === 'letter') { const { p, r } = ctx(e.target); return letter(p, r); }
+  if (act === 'deltask') { const { p } = ctx(e.target), id = e.target.closest('[data-tid]').dataset.tid, t = live(p.tasks).find(x => x.id === id); if (t) { t.deleted = true; t.mt = Date.now(); touch(); route(); } return; }
+  const sb = e.target.closest('.stat .chip');
+  if (sb) {
+    const { p, i } = ctx(sb); if (!i) return; i.status = sb.dataset.s; i.mt = Date.now();
+    const a = sb.closest('[data-iid]'); for (const b of a.querySelectorAll('.stat .chip')) b.setAttribute('aria-pressed', b === sb);
+    const bd = $('[data-badge]', a); bd.className = 'badge ' + i.status; bd.textContent = stL(i.status);
+    counts(p); touch(); return;
+  }
+  const fc = e.target.closest('.toolbar .chip');
+  if (fc) { V[fc.parentElement.dataset.f] = fc.dataset.v; for (const s of document.querySelectorAll(`.toolbar [data-f="${fc.parentElement.dataset.f}"] .chip`)) s.setAttribute('aria-pressed', s.dataset.v === fc.dataset.v); applyFilters(); }
+});
+app.addEventListener('change', e => {
+  if (e.target.matches('.tasks input[type=checkbox]')) {
+    const { p } = ctx(e.target), id = e.target.closest('[data-tid]').dataset.tid, t = live(p.tasks).find(x => x.id === id);
+    if (t) { t.done = e.target.checked; t.mt = Date.now(); touch(); route(); }
+  }
+});
+app.addEventListener('submit', e => {
+  if (e.target.dataset.act !== 'addtask') return; e.preventDefault();
+  const inp = $('input', e.target), txt = inp.value.trim(); if (!txt) return;
+  const { p } = ctx(e.target); (p.tasks = p.tasks || []).push({ id: rand(), text: txt, done: false, mt: Date.now() }); touch(); route();
+  $('#app form[data-act=addtask] input')?.focus();
+});
+app.addEventListener('input', e => {
+  const t = e.target;
+  if (t.matches('textarea[data-k]')) { const { i } = ctx(t); if (!i) return; i[t.dataset.k] = t.value; i.mt = Date.now(); grow(t); touch(); return; }
+  if (t.matches('input[data-f=q]')) { V.q = t.value; for (const s of document.querySelectorAll('input[data-f=q]')) if (s !== t) s.value = t.value; applyFilters(); }
+});
+addEventListener('hashchange', () => { if (DATA) { route(); scrollTo(0, 0); } });
+addEventListener('resize', () => { for (const t of document.querySelectorAll('#app textarea[data-k]')) grow(t); });
+
+// ── language ──
+function applyLang(lang) {
+  LANG = lang; window.SiteLang?.set(lang);
+  document.querySelectorAll('#lang-toggle .lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-en][data-zh]').forEach(el => { el.textContent = el.getAttribute('data-' + lang); });
+  if (DATA) { route(); if (!dirty) sync(''); }
+}
+$('#lang-toggle').addEventListener('click', e => { const b = e.target.closest('.lang-btn'); if (b && b.dataset.lang !== LANG) applyLang(b.dataset.lang); });
+if (LANG !== 'en') applyLang(LANG);
+
+// ── start ──
+async function showApp() {
+  await restoreDraft();
+  $('#gate').hidden = true; $('#app').hidden = false; $('#signout').hidden = false;
+  if (!TOKEN) sync(T('Read-only', '只读'), 'err');
+  route();
+}
+$('#signout').addEventListener('click', signOut);
+$('#f-gate').addEventListener('submit', async e => {
+  e.preventDefault(); const go = $('#go'), msg = $('#gate-msg'); go.disabled = true; msg.textContent = T('Unlocking…', '解锁中…');
+  try { await unlock($('#pw').value, $('#keep').checked); msg.textContent = ''; await showApp(); }
+  catch (err) { msg.textContent = err.message || String(err); }
+  finally { go.disabled = false; }
+});
+(async () => { if (await resume()) showApp(); else $('#pw').focus(); })();
+}
+</script>
+</body>
+</html>

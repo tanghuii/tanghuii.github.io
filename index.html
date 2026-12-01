@@ -1289,7 +1289,7 @@
   }
 
   function renderFooter(site) {
-    document.getElementById('footer').innerHTML = `<p>&copy; ${esc(site.footer_year)} <span data-en="${attr(CONTENT.profile.name_en)}" data-zh="${attr(CONTENT.profile.name_zh || CONTENT.profile.name_en)}">${esc(CONTENT.profile.name_en)}</span> &nbsp;&middot;&nbsp; <span data-en="Hosted on" data-zh="托管于">Hosted on</span> <a href="https://pages.github.com/" target="_blank">GitHub Pages</a> &nbsp;&middot;&nbsp; <a href="admin.html" rel="nofollow" class="admin-link" title="Site Manager" data-en="Admin" data-zh="管理">Admin</a></p>`;
+    document.getElementById('footer').innerHTML = `<p>&copy; ${esc(site.footer_year)} <span data-en="${attr(CONTENT.profile.name_en)}" data-zh="${attr(CONTENT.profile.name_zh || CONTENT.profile.name_en)}">${esc(CONTENT.profile.name_en)}</span> &nbsp;&middot;&nbsp; <span data-en="Hosted on" data-zh="托管于">Hosted on</span> <a href="https://pages.github.com/" target="_blank">GitHub Pages</a> &nbsp;&middot;&nbsp; <a href="papers.html" rel="nofollow" class="admin-link" title="Paper Station (password)">Paper Station</a> &nbsp;&middot;&nbsp; <a href="admin.html" rel="nofollow" class="admin-link" title="Site Manager" data-en="Admin" data-zh="管理">Admin</a></p>`;
   }
 
   // Inject GoatCounter if a site code is configured (privacy-friendly analytics)
