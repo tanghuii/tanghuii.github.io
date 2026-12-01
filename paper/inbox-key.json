@@ -1,0 +1,16 @@
+{
+ "v": 1,
+ "alg": "RSA-OAEP-256 + A256GCM",
+ "pub": {
+  "alg": "RSA-OAEP-256",
+  "e": "AQAB",
+  "ext": true,
+  "key_ops": [
+   "encrypt"
+  ],
+  "kty": "RSA",
+  "n": "ud7EIlkjqonFcggJn2DqNCPbPKUjnfBXFAJUscPZG6J0x1kmBF7_pD7h6MTym5_WSE7DhZzc-aUxyKEsnvEpGQOoA7SAbn1dL63c1YUQSnaGpyPdbM5rg6sniWNVYJzq2E8r0Qw0MwcjA7-VCMxC2LFywKbNvk8aHWfIkKp473_FWy2GkbiN5vhXwlZ01yNmCpOSehXeemVd5cd7ucYDRP-dwK10dXey6jIJL7YDI_NVbqxXwuVYiNsBfSxZF_mEfJVdz9jr2NmnvEvGGnvyHvPC66KXz1a7lr7XaxV8Wv4h8HjbMpHcgrCedK27J4tSqjHa3gWmJykCk5Y69yusZQDv_agakyQnh4QRf2sQw4VeHpHvAR0QDtW815wbTgN9vTFiPm2sdL7Lh-VcJfe7pjGmcNHk-ycDSPkDHMVdGhE1PviSU9JxAUdBkgo1lRGAVUecjiIrIyrEGdrJBQ0Q3F_grIAzNzYxL4u7UmlLTWLNGOO_k7L2sXrMQRfZIGnR"
+ },
+ "created": "2026-12-01T13:57:12.537Z",
+ "note": "Public key for adding encrypted items to the Paper Station inbox (paper/inbox/*.json). Only the page can decrypt them."
+}
