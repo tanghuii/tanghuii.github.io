@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="site-fonts.js"></script>
-<script src="site-theme.js"></script>
-<script src="site-lang.js"></script>
-<script src="site-nav.js"></script>
+<script src="/site-fonts.js"></script>
+<script src="/site-theme.js"></script>
+<script src="/site-lang.js"></script>
+<script src="/site-nav.js"></script>
 <meta name="robots" content="noindex, nofollow">
 <title>Paper Station</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap" rel="stylesheet">
 <style>
-  /* Paper Station: private manuscript tracker. Data lives in papers/station.json, encrypted with the admin password
+  /* Paper Station: private manuscript tracker. Data lives in paper/station.json, encrypted with the admin password
      (PBKDF2-SHA256 -> AES-256-GCM) and decrypted only in the browser. Writes go through the GitHub Contents API with the
      token stored in admin-auth.json (the same password unlocks both). */
   :root {
@@ -171,7 +171,7 @@
 <body>
 <div class="top-bar">
   <div class="top-bar-inner">
-    <a href="index.html" class="back-link"><span class="back-arrow">←</span> <span>Hui Tang</span></a>
+    <a href="/" class="back-link"><span class="back-arrow">←</span> <span>Hui Tang</span></a>
     <div class="bar-right">
       <span class="sync" id="sync" aria-live="polite"></span>
       <button type="button" class="linkbtn" id="signout" hidden data-en="Sign out" data-zh="退出">Sign out</button>
@@ -209,7 +209,7 @@
 <script>
 {
 const REPO = { owner: 'tanghuii', name: 'tanghuii.github.io', branch: 'main' };
-const AUTH_PATH = 'admin-auth.json', DATA_PATH = 'papers/station.json', ITER = 600000;
+const AUTH_PATH = 'admin-auth.json', DATA_PATH = 'paper/station.json', ITER = 600000;
 const SS = 'ps_session', LSK = 'ps_session_keep', DRAFT = 'ps_draft';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -266,7 +266,7 @@ async function readPublic(path) {
     if (r.status === 404) return null;
     if (r.ok) { const j = await r.json(); return { file: JSON.parse(b64dec(j.content)), sha: j.sha }; }
   } catch (e) {}
-  const r = await fetchT(path + '?t=' + Date.now(), { cache: 'no-store' }, 12000);
+  const r = await fetchT('/' + path + '?t=' + Date.now(), { cache: 'no-store' }, 12000);
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('Could not load ' + path);
   return { file: await r.json(), sha: null };
