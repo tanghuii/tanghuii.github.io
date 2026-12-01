@@ -215,7 +215,7 @@
   applyFonts(lookFonts);
   applyPalette(lookPal);
   if (!IS_ADMIN && window.fetch) {
-    fetch('content.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+    fetch('/content.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
       var site = c && c.site; if (!site) return;
       var f = site.fonts || window.SITE_FONTS || DEFAULT_FONTS, pal = PALETTES[site.palette] ? site.palette : (window.SITE_PALETTE || DEFAULT_PALETTE);
       try { localStorage.setItem('site-look', JSON.stringify({ fonts: f, palette: pal })); } catch (e) {}
