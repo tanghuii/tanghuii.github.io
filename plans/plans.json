@@ -590,57 +590,10 @@
               "cc": "ES"
             },
             {
-              "id": "ti-6caad7e7cf",
-              "kind": "sight",
-              "time": "16:00",
-              "note": "内部，重点看彩色玻璃与树枝状立柱；预约 16:00 左右。冬季周一至周六 09:00–18:00，仅在线售票",
-              "name": {
-                "en": "Sagrada Família",
-                "zh": "圣家堂"
-              },
-              "lat": 41.4036,
-              "lon": 2.1744,
-              "cc": "ES"
-            },
-            {
-              "id": "ti-42dbce1d3e",
-              "kind": "sight",
-              "time": "18:00",
-              "note": "Passeig de Gràcia，看外观",
-              "name": {
-                "en": "Casa Batlló",
-                "zh": "巴特罗之家"
-              },
-              "lat": 41.3917,
-              "lon": 2.165,
-              "cc": "ES"
-            },
-            {
-              "id": "ti-bb3910ffdb",
-              "kind": "sight",
-              "time": "18:30",
-              "note": "看外观；之后晚餐。古埃尔公园放在次日的替换方案里",
-              "name": {
-                "en": "La Pedrera (Casa Milà)",
-                "zh": "米拉之家"
-              },
-              "lat": 41.3953,
-              "lon": 2.1619,
-              "cc": "ES"
-            }
-          ]
-        },
-        {
-          "title": {
-            "en": "Barcelona → Lisbon",
-            "zh": "巴塞罗那 → 里斯本"
-          },
-          "items": [
-            {
               "id": "ti-6fa7d4ef75",
               "kind": "sight",
-              "time": "09:00",
-              "note": "巴塞罗那大教堂外观、Plaça del Rei 与小巷",
+              "time": "15:15",
+              "note": "放下背包后步行前往；巴塞罗那大教堂外观、Plaça del Rei 与小巷",
               "name": {
                 "en": "Barri Gòtic",
                 "zh": "哥特区"
@@ -652,14 +605,61 @@
             {
               "id": "ti-55d21ea734",
               "kind": "sight",
-              "time": "10:30",
-              "note": "外观、街区小店；有余量可走到 Ciutadella 公园。想看古埃尔公园：整段上午改成 09:00 Park Güell + 午餐（需限时票）",
+              "time": "16:30",
+              "note": "外观、街区小店；日落约 17:25，之后在博恩区晚餐。想看古埃尔公园：下午改为 15:30 Park Güell（需限时票），哥特区与博恩区放到晚上",
               "name": {
                 "en": "El Born · Santa Maria del Mar",
                 "zh": "博恩区 · 海上圣母教堂"
               },
               "lat": 41.3837,
               "lon": 2.182,
+              "cc": "ES"
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Barcelona → Lisbon",
+            "zh": "巴塞罗那 → 里斯本"
+          },
+          "items": [
+            {
+              "id": "ti-6caad7e7cf",
+              "kind": "sight",
+              "time": "10:15",
+              "note": "已订 12/15 10:15 入场，提前约 15 分钟到（有安检）；内部约 1.5 小时，重点看彩色玻璃与树枝状立柱。从 Passeig de Gràcia 坐地铁 L2 约 15 分钟",
+              "name": {
+                "en": "Sagrada Família",
+                "zh": "圣家堂"
+              },
+              "lat": 41.4036,
+              "lon": 2.1744,
+              "cc": "ES"
+            },
+            {
+              "id": "ti-bb3910ffdb",
+              "kind": "sight",
+              "time": "12:00",
+              "note": "圣家堂出来坐地铁 L5 到 Diagonal，看外观",
+              "name": {
+                "en": "La Pedrera (Casa Milà)",
+                "zh": "米拉之家"
+              },
+              "lat": 41.3953,
+              "lon": 2.1619,
+              "cc": "ES"
+            },
+            {
+              "id": "ti-42dbce1d3e",
+              "kind": "sight",
+              "time": "12:20",
+              "note": "沿 Passeig de Gràcia 向南步行约 500 米，看外观；之后在附近午餐，再走到加泰罗尼亚广场",
+              "name": {
+                "en": "Casa Batlló",
+                "zh": "巴特罗之家"
+              },
+              "lat": 41.3917,
+              "lon": 2.165,
               "cc": "ES"
             },
             {
@@ -669,7 +669,7 @@
               "no": "Aerobús",
               "dep": "14:15",
               "arr": "",
-              "note": "只背包、不回酒店：博恩区逛完步行约 15–20 分钟到加泰罗尼亚广场，约 14:15 上 Aerobús A1（Vueling 在 T1），车程约 35 分钟，目标 15:00 到 BCN",
+              "note": "只背包、不回酒店：午餐后步行到加泰罗尼亚广场，约 14:15 上 Aerobús A1（Vueling 在 T1），车程约 35 分钟，目标 15:00 到 BCN",
               "from": {
                 "name": {
                   "en": "Plaça de Catalunya (Aerobús stop)",
