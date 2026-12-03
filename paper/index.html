@@ -210,10 +210,10 @@
 {
 const REPO = { owner: 'tanghuii', name: 'tanghuii.github.io', branch: 'main' };
 const AUTH_PATH = 'admin-auth.json', DATA_PATH = 'paper/station.json', ITER = 600000;
-// Inbox: anyone holding the public key (paper/inbox-key.json) can drop encrypted additions into paper/inbox/ on the 'inbox' branch;
+// Inbox: anyone holding the public key (paper/inbox-key.json) can drop encrypted additions into paper/drops/ on the 'inbox' branch;
 // only this page, with the private key kept inside the encrypted data, can read and apply them.
 // Drops live on their own branch, so adding items never touches the published site.
-const INBOX_DIR = 'paper/inbox', INBOX_KEY = 'paper/inbox-key.json', INBOX_BRANCH = 'inbox';
+const INBOX_DIR = 'paper/drops', INBOX_KEY = 'paper/inbox-key.json', INBOX_BRANCH = 'inbox';
 const SS = 'ps_session', LSK = 'ps_session_keep', DRAFT = 'ps_draft';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -222,6 +222,11 @@ let LANG = window.SiteLang ? SiteLang.initial() : 'en';
 const T = (en, zh) => LANG === 'zh' ? zh : en;
 const ST = [['todo', 'To do', '未处理'], ['doing', 'In progress', '进行中'], ['done', 'Resolved', '已解决'], ['rebut', 'Explain / no change', '解释/不改']];
 const SK = Object.fromEntries(ST.map(s => [s[0], 1]));
+// English mode shows English content only; Chinese mode shows the Chinese text where there is one
+const tTitle = i => LANG === 'en' ? (i.t_en || i.sec || i.t) : (i.t || i.t_en);
+const tHint = i => LANG === 'en' ? i.h_en : (i.h || i.h_en);
+const tTask = t => LANG === 'en' ? (t.text_en || t.text) : t.text;
+const EN = () => LANG === 'en';
 const stL = k => { const s = ST.find(x => x[0] === k) || ST[0]; return T(s[1], s[2]); };
 
 let TOKEN = null, KEY = null, SALT = null, SHA = null, DATA = null;
@@ -299,11 +304,11 @@ const mergeData = (a, b) => { const o = { v: 1, papers: mergeList(a.papers, b.pa
 // ── normalise imported JSON (values are text, never markup) ──
 const S = v => v == null ? '' : String(v);
 const arr = v => Array.isArray(v) ? v.map(S) : (v ? [S(v)] : []);
-function normItem(i, now) { return { id: S(i.id) || rand(), r: Number(i.r) || 1, c: S(i.c), sec: S(i.sec), t: S(i.t), en: arr(i.en), zh: arr(i.zh), h: S(i.h), status: SK[i.status] ? i.status : 'todo', note: S(i.note), solution: S(i.solution), response: S(i.response), mt: now }; }
+function normItem(i, now) { return { id: S(i.id) || rand(), r: Number(i.r) || 1, c: S(i.c), sec: S(i.sec), t: S(i.t), t_en: S(i.t_en), en: arr(i.en), zh: arr(i.zh), h: S(i.h), h_en: S(i.h_en), status: SK[i.status] ? i.status : 'todo', note: S(i.note), solution: S(i.solution), response: S(i.response), mt: now }; }
 function normPaper(o) {
   const now = Date.now();
   return { id: (S(o.id) || 'p-' + rand()).replace(/[^\w.-]/g, '-'), title: S(o.title) || 'Untitled', short: S(o.short), journal: S(o.journal), ms: S(o.ms), stage: S(o.stage), due: S(o.due), link: S(o.link), mt: now,
-    tasks: (o.tasks || []).map(t => ({ id: S(t.id) || rand(), text: S(t.text), done: !!t.done, mt: now })),
+    tasks: (o.tasks || []).map(t => ({ id: S(t.id) || rand(), text: S(t.text), text_en: S(t.text_en), done: !!t.done, mt: now })),
     rounds: (o.rounds || []).map(r => ({ id: S(r.id) || rand(), label: S(r.label) || 'Round', received: S(r.received), mt: now, items: (r.items || []).map(i => normItem(i, now)) })) };
 }
 
@@ -431,7 +436,7 @@ function renderPaper(p) {
         <div class="head-actions" style="margin-top:1rem"><button class="btn ghost" data-act="edit">${T('Edit details', '编辑信息')}</button><button class="btn ghost" data-act="import">${T('Import review round', '导入审稿轮次')}</button></div>
       </div>
       <div class="box"><h2><span>${T('Tasks', '任务')}</span><span class="meta">${k.tdone}/${k.tasks}</span></h2>
-        <ul class="tasks">${tasks.map(t => `<li class="${t.done ? 'done' : ''}" data-tid="${esc(t.id)}"><input type="checkbox" ${t.done ? 'checked' : ''} aria-label="${T('Done', '完成')}"><span>${esc(t.text)}</span><button class="x" data-act="deltask" aria-label="${T('Delete', '删除')}">×</button></li>`).join('') || `<li class="meta">${T('No tasks yet.', '还没有任务。')}</li>`}</ul>
+        <ul class="tasks">${tasks.map(t => `<li class="${t.done ? 'done' : ''}" data-tid="${esc(t.id)}"><input type="checkbox" ${t.done ? 'checked' : ''} aria-label="${T('Done', '完成')}"><span>${esc(tTask(t))}</span><button class="x" data-act="deltask" aria-label="${T('Delete', '删除')}">×</button></li>`).join('') || `<li class="meta">${T('No tasks yet.', '还没有任务。')}</li>`}</ul>
         <form class="addrow" data-act="addtask"><input type="text" placeholder="${T('Add a task', '添加任务')}" aria-label="${T('Add a task', '添加任务')}"><button class="btn" type="submit">+</button></form>
       </div>
     </div>
@@ -453,7 +458,7 @@ function round(p, r) {
     <div class="toolbar">
       <div class="seg" data-f="rev">${[['all', T('All', '全部')], ...revs.map(x => [String(x), 'R' + x])].map(([v, l]) => `<button class="chip" data-v="${v}" aria-pressed="${V.rev === v}">${l}</button>`).join('')}</div>
       <div class="seg" data-f="st">${[['all', T('Any status', '全部状态')], ...ST.map(s => [s[0], stL(s[0])])].map(([v, l]) => `<button class="chip" data-v="${v}" aria-pressed="${V.st === v}">${l}</button>`).join('')}</div>
-      <div class="seg" data-f="show">${[['both', T('Bilingual', '双语')], ['en', T('Original', '仅原文')], ['zh', T('Translation', '仅译文')]].map(([v, l]) => `<button class="chip" data-v="${v}" aria-pressed="${V.show === v}">${l}</button>`).join('')}</div>
+      ${EN() ? '' : `<div class="seg" data-f="show">${[['both', T('Bilingual', '双语')], ['en', T('Original', '仅原文')], ['zh', T('Translation', '仅译文')]].map(([v, l]) => `<button class="chip" data-v="${v}" aria-pressed="${V.show === v}">${l}</button>`).join('')}</div>`}
       <input type="search" data-f="q" value="${esc(V.q)}" placeholder="${T('Search comments and notes', '搜索意见和笔记')}" aria-label="${T('Search', '搜索')}">
     </div>
     ${h || `<p class="meta" style="padding:1rem 0">${T('No comments in this round.', '本轮没有意见。')}</p>`}
@@ -463,12 +468,12 @@ function item(i) {
   return `<article class="item" data-iid="${esc(i.id)}">
     <div class="code"><small>Reviewer ${i.r} · ${esc(i.sec)}</small>${esc(i.c)}<br><span class="badge ${i.status}" data-badge>${stL(i.status)}</span></div>
     <div>
-      <h3>${esc(i.t)}</h3>
+      <h3>${esc(tTitle(i))}</h3>
       <div class="pair">
-        <div class="en"><div class="lab">Original</div>${i.en.map(x => `<p>${esc(x)}</p>`).join('')}</div>
+        <div class="en"><div class="lab">${T('Reviewer comment', 'Original')}</div>${i.en.map(x => `<p>${esc(x)}</p>`).join('')}</div>
         <div class="zh"><div class="lab">译文</div>${i.zh.map(x => `<p>${esc(x)}</p>`).join('')}</div>
       </div>
-      ${i.h ? `<details class="hint"><summary>${T('Notes from Claude', 'Claude 解读与建议')}</summary><p>${esc(i.h)}</p></details>` : ''}
+      ${tHint(i) ? `<details class="hint"><summary>${T('Notes from Claude', 'Claude 解读与建议')}</summary><p>${esc(tHint(i))}</p></details>` : ''}
       <div class="work">
         <div class="stat" role="group" aria-label="${T('Status', '状态')}">${ST.map(([s]) => `<button type="button" class="chip" data-s="${s}" aria-pressed="${s === i.status}">${stL(s)}</button>`).join('')}</div>
         <div class="fields">
@@ -493,13 +498,14 @@ function fillAll() {
   }
 }
 function applyFilters() {
-  document.body.classList.toggle('only-en', V.show === 'en'); document.body.classList.toggle('only-zh', V.show === 'zh');
+  const show = EN() ? 'en' : V.show;
+  document.body.classList.toggle('only-en', show === 'en'); document.body.classList.toggle('only-zh', show === 'zh');
   const q = V.q.trim().toLowerCase();
   for (const sec of document.querySelectorAll('#app [data-rid]')) {
     const seen = {};
     for (const a of sec.querySelectorAll('[data-iid]')) {
       const { i } = ctx(a); if (!i) continue;
-      const hay = [i.t, i.c, i.sec, ...i.en, ...i.zh, i.h, i.note, i.solution, i.response].join(' ').toLowerCase();
+      const hay = [i.t, i.t_en, i.c, i.sec, ...i.en, ...i.zh, i.h, i.h_en, i.note, i.solution, i.response].join(' ').toLowerCase();
       const ok = (V.rev === 'all' || String(i.r) === V.rev) && (V.st === 'all' || i.status === V.st) && (!q || hay.includes(q));
       a.hidden = !ok; if (ok) seen[i.r] = 1;
     }
@@ -563,6 +569,16 @@ function importObj(o, targetId) {
       for (const k of ['title', 'short', 'journal', 'ms', 'stage', 'due', 'link']) if (k in op.fields) p[k] = S(op.fields[k]);
       p.mt = now; added++;
     }
+    if (op.op === 'patchItems' && Array.isArray(op.items)) {
+      const all = live(p.rounds).flatMap(r => live(r.items));
+      for (const x of op.items) { const i = all.find(y => y.id === S(x.id)); if (!i) continue;
+        for (const k of ['t', 't_en', 'h', 'h_en', 'c', 'sec']) if (k in x) i[k] = S(x[k]);
+        i.mt = now; added++; }
+    }
+    if (op.op === 'patchTasks' && Array.isArray(op.tasks)) {
+      for (const x of op.tasks) { const t = live(p.tasks).find(y => y.id === S(x.id)); if (!t) continue;
+        if ('text_en' in x) t.text_en = S(x.text_en); t.mt = now; added++; }
+    }
     if (op.op === 'removeTasks' && Array.isArray(op.ids)) {
       for (const t of live(p.tasks)) if (op.ids.map(S).includes(t.id) && !(op.onlyUndone && t.done)) { t.deleted = true; t.mt = now; added++; }
     }
@@ -622,7 +638,7 @@ async function checkInbox() {
     for (const f of applied) {
       try { await gh(cpath(INBOX_DIR + '/' + f.name), { method: 'DELETE', body: JSON.stringify({ message: 'Paper Station: inbox item applied', sha: f.sha, branch: INBOX_BRANCH }) }); } catch (e) {}
     }
-    if (n) { softRender(); sync(T(`Added ${n} item(s) from the inbox`, `已从收件箱添加 ${n} 项`), 'ok'); }
+    if (n) { softRender(); sync(T('Updated from the inbox', '已从收件箱更新'), 'ok'); }
   } catch (e) { console.error(e); }
   finally { inboxBusy = false; }
 }
