@@ -2008,6 +2008,16 @@ async function loadFootprints() {
 async function unlockFootprints(password) {
   const { bundle, key, salt, iter } = await decryptBundle(FP.remote, password);
   FP.data = normalizeFP(bundle); FP.orig = JSON.stringify(FP.data); FP.key = { key, salt, iter }; FP.ckey = await importContentKey(FP.data.key);
+  adoptPublicPlans();
+}
+// plans/plans.json can be edited directly in the repo (e.g. by Claude). The Site Manager always writes it together
+// with the bundle, so if it now differs from the bundle's plans, the file is the newer copy: take its plans in
+// (left unsaved, so the next "Publish changes" stores them in the bundle instead of overwriting the file).
+function adoptPublicPlans() {
+  let pub; try { pub = JSON.parse(FP.plansOrig || ''); } catch (e) { return; }
+  if (!Array.isArray(pub?.plans) || JSON.stringify(pub.plans) === JSON.stringify(FP.data.plans || [])) return;
+  FP.data.plans = pub.plans;
+  toast('Trip plans were updated in plans/plans.json outside the Site Manager; loaded them. Publish changes to save them with the footprints.');
 }
 const derivePlans = d => ({ v: 1, title: d.plan_title, updated: new Date().toISOString().slice(0, 10), plans: d.plans || [] });
 async function saveFootprints(message = 'Update footprints via Site Manager') {

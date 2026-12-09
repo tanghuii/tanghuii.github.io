@@ -4,7 +4,7 @@
     "en": "Trip planner",
     "zh": "旅行规划"
   },
-  "updated": "2026-11-24",
+  "updated": "2026-12-10",
   "plans": [
     {
       "id": "tp-df694ae602",
@@ -13,7 +13,7 @@
         "zh": "伊比利亚半岛之行"
       },
       "start": "2026-12-11",
-      "note": "马略卡岛 · 巴塞罗那 · 里斯本 · 波尔图，10 天 9 晚。大交通预算 €125.46 / 人（4 段飞机 + 里斯本—波尔图），不含岛内租车、Lagos 往返、接驳、门票与住宿。",
+      "note": "马略卡岛 · 巴塞罗那 · 里斯本 · 波尔图，10 天 9 晚。每人：大交通预算 €125.46（4 段飞机 + 里斯本—波尔图）；住宿 €272.60（9 晚全部订好：Palma €122、巴塞罗那 €28、里斯本 €69.60、波尔图 €53）。不含岛内租车、Lagos 往返、接驳与门票。",
       "days": [
         {
           "title": {
@@ -66,7 +66,7 @@
               "no": "EMT A1",
               "dep": "22:30",
               "arr": "",
-              "note": "到市中心再步行入住；末班已过就改乘正规出租车",
+              "note": "A1 只到市中心，民宿在市区以北约 6 km；夜里到达建议直接打正规出租车（机场约 13 km），公交换乘待核",
               "from": {
                 "iata": "PMI",
                 "icao": "LEPA",
@@ -82,11 +82,11 @@
               },
               "to": {
                 "name": {
-                  "en": "Hotel, Plaça d'Espanya (Palma)",
-                  "zh": "帕尔马酒店（Plaça d’Espanya 一带）"
+                  "en": "Airbnb, north of Palma",
+                  "zh": "帕尔马民宿（市区以北）"
                 },
-                "lat": 39.5755,
-                "lon": 2.6541,
+                "lat": 39.62744,
+                "lon": 2.62083,
                 "cc": "ES"
               }
             },
@@ -94,14 +94,16 @@
               "id": "ti-8390b537ad",
               "kind": "stay",
               "time": "",
-              "note": "3 晚：12/11、12、13；靠 A1 与 Estació Intermodal；需支持晚入住，核对停车条件",
+              "note": "Airbnb，3 晚：12/11、12、13；3 人共 €366，每人 €122。位于市区以北，距 Plaça d'Espanya 约 6 km、机场约 13 km；需支持晚入住，核对停车条件",
               "name": {
-                "en": "Hotel, Plaça d'Espanya (Palma)",
-                "zh": "帕尔马酒店（Plaça d’Espanya 一带）"
+                "en": "Airbnb, north of Palma",
+                "zh": "帕尔马民宿（市区以北）"
               },
-              "lat": 39.5755,
-              "lon": 2.6541,
-              "cc": "ES"
+              "lat": 39.62744,
+              "lon": 2.62083,
+              "cc": "ES",
+              "price": 122.0,
+              "cur": "EUR"
             }
           ]
         },
@@ -121,11 +123,11 @@
               "note": "租车 / 包车；公交版：Estació Intermodal 搭 TIB 203",
               "from": {
                 "name": {
-                  "en": "Hotel, Plaça d'Espanya (Palma)",
-                  "zh": "帕尔马酒店（Plaça d’Espanya 一带）"
+                  "en": "Airbnb, north of Palma",
+                  "zh": "帕尔马民宿（市区以北）"
                 },
-                "lat": 39.5755,
-                "lon": 2.6541,
+                "lat": 39.62744,
+                "lon": 2.62083,
                 "cc": "ES"
               },
               "to": {
@@ -250,11 +252,11 @@
               },
               "to": {
                 "name": {
-                  "en": "Hotel, Plaça d'Espanya (Palma)",
-                  "zh": "帕尔马酒店（Plaça d’Espanya 一带）"
+                  "en": "Airbnb, north of Palma",
+                  "zh": "帕尔马民宿（市区以北）"
                 },
-                "lat": 39.5755,
-                "lon": 2.6541,
+                "lat": 39.62744,
+                "lon": 2.62083,
                 "cc": "ES"
               }
             }
@@ -276,11 +278,11 @@
               "note": "经 Port de Pollença；租车 / 包车，含接驳、停车约 1.5–2 小时",
               "from": {
                 "name": {
-                  "en": "Hotel, Plaça d'Espanya (Palma)",
-                  "zh": "帕尔马酒店（Plaça d’Espanya 一带）"
+                  "en": "Airbnb, north of Palma",
+                  "zh": "帕尔马民宿（市区以北）"
                 },
-                "lat": 39.5755,
-                "lon": 2.6541,
+                "lat": 39.62744,
+                "lon": 2.62083,
                 "cc": "ES"
               },
               "to": {
@@ -445,11 +447,11 @@
               },
               "to": {
                 "name": {
-                  "en": "Hotel, Plaça d'Espanya (Palma)",
-                  "zh": "帕尔马酒店（Plaça d’Espanya 一带）"
+                  "en": "Airbnb, north of Palma",
+                  "zh": "帕尔马民宿（市区以北）"
                 },
-                "lat": 39.5755,
-                "lon": 2.6541,
+                "lat": 39.62744,
+                "lon": 2.62083,
                 "cc": "ES"
               }
             }
@@ -476,19 +478,19 @@
             },
             {
               "id": "ti-3fda406aa3",
-              "kind": "bus",
+              "kind": "car",
               "time": "",
-              "no": "EMT A1",
+              "no": "",
               "dep": "09:30",
               "arr": "",
-              "note": "或出租车；目标约 10:30 到机场",
+              "note": "从民宿开车 / 打车去机场约 13 km；目标约 10:30 到机场（若租车，先还车）",
               "from": {
                 "name": {
-                  "en": "Hotel, Plaça d'Espanya (Palma)",
-                  "zh": "帕尔马酒店（Plaça d’Espanya 一带）"
+                  "en": "Airbnb, north of Palma",
+                  "zh": "帕尔马民宿（市区以北）"
                 },
-                "lat": 39.5755,
-                "lon": 2.6541,
+                "lat": 39.62744,
+                "lon": 2.62083,
                 "cc": "ES"
               },
               "to": {
@@ -550,7 +552,7 @@
               "no": "Aerobús",
               "dep": "13:30",
               "arr": "",
-              "note": "A1 (T1) / A2 (T2) 到市中心，45–60 分钟；往返票 €13.30",
+              "note": "酒店在 L'Hospitalet（L1 Santa Eulàlia 附近），原 Aerobús 到加泰罗尼亚广场的方案需重新核对路线与票价",
               "from": {
                 "iata": "BCN",
                 "icao": "LEBL",
@@ -566,11 +568,11 @@
               },
               "to": {
                 "name": {
-                  "en": "Hotel, Plaça Catalunya (Barcelona)",
-                  "zh": "巴塞罗那酒店（加泰罗尼亚广场一带）"
+                  "en": "Ikonik Lex (L'Hospitalet)",
+                  "zh": "Ikonik Lex 酒店（L'Hospitalet）"
                 },
-                "lat": 41.387,
-                "lon": 2.17,
+                "lat": 41.36553,
+                "lon": 2.13056,
                 "cc": "ES"
               },
               "price": 7.75,
@@ -580,14 +582,16 @@
               "id": "ti-ab3f66a60f",
               "kind": "stay",
               "time": "",
-              "note": "1 晚：12/14；Plaça Catalunya 或附近 Eixample，先寄存行李",
+              "note": "1 晚：12/14；C/Buenos Aires 49–51, 08902 L'Hospitalet de Llobregat；双人间不含早，€63 减 Star Traveler €7，2 人共 €56（已付），每人 €28。离 L1 Santa Eulàlia 约 500 m，距加泰罗尼亚广场约 4 km；先寄存行李",
               "name": {
-                "en": "Hotel, Plaça Catalunya (Barcelona)",
-                "zh": "巴塞罗那酒店（加泰罗尼亚广场一带）"
+                "en": "Ikonik Lex (L'Hospitalet)",
+                "zh": "Ikonik Lex 酒店（L'Hospitalet）"
               },
-              "lat": 41.387,
-              "lon": 2.17,
-              "cc": "ES"
+              "lat": 41.36553,
+              "lon": 2.13056,
+              "cc": "ES",
+              "price": 28.0,
+              "cur": "EUR"
             },
             {
               "id": "ti-6caad7e7cf",
@@ -669,14 +673,14 @@
               "no": "Aerobús",
               "dep": "14:00",
               "arr": "",
-              "note": "约 14:00 从酒店取行李出发，目标 15:00 到 BCN",
+              "note": "约 14:00 回酒店取行李出发，目标 15:00 到 BCN；酒店离机场约 9 km，路线待核",
               "from": {
                 "name": {
-                  "en": "Hotel, Plaça Catalunya (Barcelona)",
-                  "zh": "巴塞罗那酒店（加泰罗尼亚广场一带）"
+                  "en": "Ikonik Lex (L'Hospitalet)",
+                  "zh": "Ikonik Lex 酒店（L'Hospitalet）"
                 },
-                "lat": 41.387,
-                "lon": 2.17,
+                "lat": 41.36553,
+                "lon": 2.13056,
                 "cc": "ES"
               },
               "to": {
@@ -738,7 +742,7 @@
               "no": "Metro",
               "dep": "18:20",
               "arr": "",
-              "note": "地铁红线到 Alameda，换绿线至 Rossio / Baixa-Chiado，含换乘约 40–60 分钟",
+              "note": "地铁红线到 Alameda，换绿线至 Martim Moniz，步行约 4 分钟到民宿，含换乘约 40–60 分钟",
               "from": {
                 "iata": "LIS",
                 "icao": "LPPT",
@@ -754,11 +758,11 @@
               },
               "to": {
                 "name": {
-                  "en": "Hotel, Rossio / Baixa (Lisbon)",
-                  "zh": "里斯本酒店（Rossio / Baixa 一带）"
+                  "en": "Airbnb, Martim Moniz (Lisbon)",
+                  "zh": "里斯本民宿（Martim Moniz 一带）"
                 },
-                "lat": 38.7139,
-                "lon": -9.1394,
+                "lat": 38.71722,
+                "lon": -9.13872,
                 "cc": "PT"
               }
             },
@@ -766,14 +770,16 @@
               "id": "ti-2483d7c95f",
               "kind": "stay",
               "time": "",
-              "note": "3 晚：12/15、16、17；靠地铁与辛特拉火车站。晚餐后可走 Rua Augusta 至商业广场河边",
+              "note": "Airbnb，3 晚：12/15、16、17；2 人共 €139.20，每人 €69.60。Martim Moniz 地铁站步行约 4 分钟，Rossio 约 400 m，去辛特拉的 Rossio 火车站也很近。晚餐后可走 Rua Augusta 至商业广场河边",
               "name": {
-                "en": "Hotel, Rossio / Baixa (Lisbon)",
-                "zh": "里斯本酒店（Rossio / Baixa 一带）"
+                "en": "Airbnb, Martim Moniz (Lisbon)",
+                "zh": "里斯本民宿（Martim Moniz 一带）"
               },
-              "lat": 38.7139,
-              "lon": -9.1394,
-              "cc": "PT"
+              "lat": 38.71722,
+              "lon": -9.13872,
+              "cc": "PT",
+              "price": 69.6,
+              "cur": "EUR"
             }
           ]
         },
@@ -1191,14 +1197,16 @@
               "id": "ti-c2044fc52b",
               "kind": "stay",
               "time": "19:30",
-              "note": "2 晚：12/18、19；Trindade 最方便机场（地铁 E 线）；入住后在 Aliados / Bolhão 附近晚餐",
+              "note": "Airbnb，2 晚：12/18、19；2 人共 €106，每人 €53。精确坐标待补（暂按 Trindade / Bolhão 一带标注）；入住后在 Aliados / Bolhão 附近晚餐",
               "name": {
-                "en": "Hotel, Trindade / Bolhão (Porto)",
-                "zh": "波尔图酒店（Trindade / Bolhão 一带）"
+                "en": "Airbnb, Porto (exact location TBC)",
+                "zh": "波尔图民宿（精确位置待补）"
               },
               "lat": 41.1525,
               "lon": -8.6094,
-              "cc": "PT"
+              "cc": "PT",
+              "price": 53.0,
+              "cur": "EUR"
             }
           ]
         },
@@ -1306,8 +1314,8 @@
               "time": "",
               "note": "晚餐后回酒店收行李，次日早班返程",
               "name": {
-                "en": "Hotel, Trindade / Bolhão (Porto)",
-                "zh": "波尔图酒店（Trindade / Bolhão 一带）"
+                "en": "Airbnb, Porto (exact location TBC)",
+                "zh": "波尔图民宿（精确位置待补）"
               },
               "lat": 41.1525,
               "lon": -8.6094,
