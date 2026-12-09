@@ -13,7 +13,7 @@
         "zh": "伊比利亚半岛之行"
       },
       "start": "2026-12-11",
-      "note": "马略卡岛 · 巴塞罗那 · 里斯本 · 波尔图，10 天 9 晚。每人：大交通预算 €125.46（4 段飞机 + 里斯本—波尔图）；住宿 €254.60（9 晚全部订好：Palma €122、巴塞罗那 €28、里斯本 €69.60、波尔图 €35）。不含岛内租车、Lagos 往返、接驳与门票。",
+      "note": "马略卡岛 · 巴塞罗那 · 里斯本 · 波尔图，10 天 9 晚。每人已订：大交通 €118.86（4 段飞机 + 里斯本—波尔图 FlixBus + Lagos 往返大巴）；住宿 €254.60（9 晚：Palma €122、巴塞罗那 €28、里斯本 €69.60、波尔图 €35）。不含岛内租车、机场接驳、市内交通与门票。",
       "days": [
         {
           "title": {
@@ -796,7 +796,7 @@
               "no": "Rede Expressos",
               "dep": "08:15",
               "arr": "11:55",
-              "note": "Rede Expressos 直达，约 3 小时 40 分；Sete Rios 发车（地铁蓝线 Jardim Zoológico，自由大道沿线约 10 分钟）；到达时间以车票为准，车上带点吃的",
+              "note": "Rede Expressos 92 路直达，已购票（青年票 €3.95 / 人）；Sete Rios 发车：从民宿坐绿线到 Baixa-Chiado 换蓝线到 Jardim Zoológico，约 20–25 分钟，07:30 前出门；车上带点吃的",
               "from": {
                 "name": {
                   "en": "Lisboa Sete Rios coach station",
@@ -814,7 +814,9 @@
                 "lat": 37.105,
                 "lon": -8.674,
                 "cc": "PT"
-              }
+              },
+              "price": 3.95,
+              "cur": "EUR"
             },
             {
               "id": "ti-2f8a4ce42c",
@@ -875,7 +877,7 @@
               "no": "Rede Expressos",
               "dep": "17:45",
               "arr": "21:25",
-              "note": "Rede Expressos 直达 Sete Rios，约 3 小时 40 分；17:30 前到长途站候车；回程蓝线回酒店；不在 Lagos 过夜",
+              "note": "Rede Expressos 67 路直达 Sete Rios，已购票（青年票 €3.95 / 人）；17:30 前到长途站候车；回程蓝线转绿线回民宿；不在 Lagos 过夜",
               "from": {
                 "name": {
                   "en": "Lagos coach station",
@@ -893,7 +895,9 @@
                 "lat": 38.7417,
                 "lon": -9.1663,
                 "cc": "PT"
-              }
+              },
+              "price": 3.95,
+              "cur": "EUR"
             }
           ]
         },
@@ -1168,10 +1172,10 @@
               "id": "ti-03fc3c418f",
               "kind": "bus",
               "time": "",
-              "no": "FlixBus",
+              "no": "FlixBus 1000",
               "dep": "15:30",
-              "arr": "19:00",
-              "note": "FlixBus，约 3.5 小时；到达时间、票价与两端车站以车票为准（到达选 Porto Campanhã TIC）。若 Oriente：蓝线转红线约 30–35 分钟；若 Sete Rios：蓝线 Jardim Zoológico 约 10 分钟。14:00 回酒店取行李，14:15 出发，15:00 前到站候车",
+              "arr": "18:45",
+              "note": "FlixBus Route 1000，已购票（2 人共 €12.97）；Lisboa Oriente 39D 站台发车，到 Porto TIC Campanhã。从民宿：绿线 Martim Moniz 到 Alameda 换红线到 Oriente，约 25–30 分钟。14:00 回民宿取行李，14:15 出发，15:00 前到站候车",
               "from": {
                 "name": {
                   "en": "Lisboa Oriente",
@@ -1190,8 +1194,35 @@
                 "lon": -8.5855,
                 "cc": "PT"
               },
-              "price": 6.48,
+              "price": 6.485,
               "cur": "EUR"
+            },
+            {
+              "id": "ti-1ab51e4e69",
+              "kind": "train",
+              "time": "",
+              "no": "Metro",
+              "dep": "19:00",
+              "arr": "",
+              "note": "TIC Campanhã 旁的地铁站上车，A/B/C/E/F 任一线往市区方向，坐到 Lapa（约 10 分钟，不用换乘），再步行约 7 分钟到民宿",
+              "from": {
+                "name": {
+                  "en": "Campanhã metro",
+                  "zh": "Campanhã 地铁站"
+                },
+                "lat": 41.1488,
+                "lon": -8.5855,
+                "cc": "PT"
+              },
+              "to": {
+                "name": {
+                  "en": "Airbnb, Rua do Breiner (Porto)",
+                  "zh": "波尔图民宿（Rua do Breiner）"
+                },
+                "lat": 41.15154,
+                "lon": -8.61808,
+                "cc": "PT"
+              }
             },
             {
               "id": "ti-c2044fc52b",
