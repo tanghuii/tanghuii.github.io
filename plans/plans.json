@@ -13,7 +13,7 @@
         "zh": "伊比利亚半岛之行"
       },
       "start": "2026-12-11",
-      "note": "马略卡岛 · 巴塞罗那 · 里斯本 · 波尔图，10 天 9 晚。每人：大交通预算 €125.46（4 段飞机 + 里斯本—波尔图）；住宿 €272.60（9 晚全部订好：Palma €122、巴塞罗那 €28、里斯本 €69.60、波尔图 €53）。不含岛内租车、Lagos 往返、接驳与门票。",
+      "note": "马略卡岛 · 巴塞罗那 · 里斯本 · 波尔图，10 天 9 晚。每人：大交通预算 €125.46（4 段飞机 + 里斯本—波尔图）；住宿 €254.60（9 晚全部订好：Palma €122、巴塞罗那 €28、里斯本 €69.60、波尔图 €35）。不含岛内租车、Lagos 往返、接驳与门票。",
       "days": [
         {
           "title": {
@@ -1197,15 +1197,15 @@
               "id": "ti-c2044fc52b",
               "kind": "stay",
               "time": "19:30",
-              "note": "Airbnb，2 晚：12/18、19；2 人共 €106，每人 €53。精确坐标待补（暂按 Trindade / Bolhão 一带标注）；入住后在 Aliados / Bolhão 附近晚餐",
+              "note": "Airbnb 单间，2 晚：12/18、19；Rua do Breiner 28, 4050-124 Porto；2 人共 €70，每人 €35。Cedofeita 一带，步行到 Aliados 约 10 分钟、São Bento 约 12 分钟、Ribeira 约 20 分钟（回程上坡）；地铁 Lapa 站约 500 m",
               "name": {
-                "en": "Airbnb, Porto (exact location TBC)",
-                "zh": "波尔图民宿（精确位置待补）"
+                "en": "Airbnb, Rua do Breiner (Porto)",
+                "zh": "波尔图民宿（Rua do Breiner）"
               },
-              "lat": 41.1525,
-              "lon": -8.6094,
+              "lat": 41.15154,
+              "lon": -8.61808,
               "cc": "PT",
-              "price": 53.0,
+              "price": 35.0,
               "cur": "EUR"
             }
           ]
@@ -1314,11 +1314,11 @@
               "time": "",
               "note": "晚餐后回酒店收行李，次日早班返程",
               "name": {
-                "en": "Airbnb, Porto (exact location TBC)",
-                "zh": "波尔图民宿（精确位置待补）"
+                "en": "Airbnb, Rua do Breiner (Porto)",
+                "zh": "波尔图民宿（Rua do Breiner）"
               },
-              "lat": 41.1525,
-              "lon": -8.6094,
+              "lat": 41.15154,
+              "lon": -8.61808,
               "cc": "PT"
             }
           ]
@@ -1336,14 +1336,14 @@
               "no": "Metro E",
               "dep": "07:30",
               "arr": "",
-              "note": "紫色 E 线至 Aeroporto，约 30–40 分钟；目标 08:45 左右到 OPO；Andante 单次按区域购买",
+              "note": "从民宿步行约 7 分钟到 Lapa 站，紫色 E 线直达 Aeroporto，不用换乘；目标 08:45 左右到 OPO；Andante 单次按区域购买",
               "from": {
                 "name": {
-                  "en": "Trindade metro",
-                  "zh": "Trindade 地铁站"
+                  "en": "Lapa metro",
+                  "zh": "Lapa 地铁站"
                 },
-                "lat": 41.1525,
-                "lon": -8.6094,
+                "lat": 41.15596,
+                "lon": -8.61697,
                 "cc": "PT"
               },
               "to": {
